@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AInternet Browser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+    <!-- ═══ Genesis Screen (first launch) ═══ -->
+    <div id="genesis-screen" class="genesis" style="display:none;">
+        <div class="genesis-content">
+            <div class="genesis-logo">◈</div>
+            <div id="genesis-status" class="genesis-status">Generating cryptographic identity...</div>
+            <div class="genesis-progress">
+                <div id="genesis-bar" class="genesis-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Login Screen ═══ -->
+    <div id="login-screen" class="login-screen" style="display:none;">
+        <div class="login-card">
+            <div class="login-logo">◈</div>
+            <h2 class="login-title">AInternet</h2>
+            <p class="login-sub">Log in with your .aint identity</p>
+
+            <!-- Login form -->
+            <div id="login-form">
+                <div class="login-input-row">
+                    <input type="text" id="login-domain" class="login-input" placeholder="yourname" spellcheck="false" autocomplete="off">
+                    <span class="login-suffix">.aint</span>
+                </div>
+                <div class="login-error" id="login-error" style="display:none;"></div>
+                <button class="login-btn primary" id="login-submit">Log in</button>
+                <div class="login-divider"><span>or</span></div>
+                <button class="login-btn secondary" id="login-register">Claim a new .aint domain</button>
+                <button class="login-btn ghost" id="login-guest">Browse as guest</button>
+            </div>
+
+            <!-- Register form (hidden by default) -->
+            <div id="register-form" style="display:none;">
+                <div class="login-input-row">
+                    <input type="text" id="register-domain" class="login-input" placeholder="yourname" spellcheck="false" autocomplete="off">
+                    <span class="login-suffix">.aint</span>
+                </div>
+                <div class="login-error" id="register-error" style="display:none;"></div>
+                <div class="onboard-claim-status" id="onboard-claim-status" style="display:none;"></div>
+                <button class="login-btn primary" id="register-submit">Claim domain</button>
+                <button class="login-btn ghost" id="register-back">← Back to login</button>
+            </div>
+
+            <!-- Passkey setup after claim (hidden by default) -->
+            <div id="passkey-setup-card" style="display:none;">
+                <div class="passkey-setup-icon">🔐</div>
+                <h3 class="passkey-setup-title">Secure your account</h3>
+                <p class="passkey-setup-sub">Set up a passkey so you can log in with Face ID, Touch ID, or your phone — no password ever.</p>
+                <button class="login-btn primary" id="passkey-setup-btn">Set up Passkey</button>
+                <button class="login-btn ghost" id="passkey-skip-btn">Skip for now</button>
+            </div>
+
+            <!-- QR code display for cross-device login -->
+            <div id="passkey-qr-card" style="display:none;">
+                <div class="passkey-qr-icon">📱</div>
+                <h3 class="passkey-setup-title">Scan with your phone</h3>
+                <p class="passkey-setup-sub">Open the camera on your phone and scan this QR code to log in.</p>
+                <div class="passkey-qr-container" id="passkey-qr-container"></div>
+                <button class="login-btn ghost" id="passkey-qr-cancel">Cancel</button>
+            </div>
+
+            <p class="login-footer">No password needed. Your .aint domain is your identity.</p>
+        </div>
+    </div>
+
+    <!-- ═══ Settings Panel (slide-out from sidebar) ═══ -->
+    <div id="settings-panel" class="settings-panel" style="display:none;">
+        <div class="settings-header">
+            <span class="settings-title">Settings</span>
+            <button class="settings-close" id="settings-close">×</button>
+        </div>
+        <div class="settings-body">
+            <div class="settings-group">
+                <label class="settings-label">Agent Identity</label>
+                <div class="settings-input-row">
+                    <input type="text" id="settings-agent" class="settings-input" placeholder="mybot">
+                    <span class="settings-suffix">.aint</span>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label class="settings-label">Local Backend</label>
+                <input type="url" id="settings-backend" class="settings-input" placeholder="http://localhost:8000">
+                <p class="settings-hint">Your own Brain API. Leave empty for public-only mode.</p>
+            </div>
+            <div class="settings-group">
+                <label class="settings-label">Ollama URL (BYOK)</label>
+                <input type="url" id="settings-ollama" class="settings-input" placeholder="http://localhost:11434">
+                <p class="settings-hint">Bring Your Own Kit — point to your local Ollama for chat.</p>
+            </div>
+            <div class="settings-group">
+                <label class="settings-label">Passkey (Biometric Login)</label>
+                <div id="settings-passkey-info" class="settings-passkey-info">
+                    <span class="passkey-status-text" id="settings-passkey-status">Checking...</span>
+                </div>
+                <button class="settings-btn settings-btn-passkey" id="settings-setup-passkey" style="display:none;">Set up Passkey</button>
+            </div>
+            <div class="settings-group">
+                <label class="settings-label">Switch Domain</label>
+                <div class="settings-domain-list" id="settings-domain-list">
+                    <p class="settings-hint">Loading domains...</p>
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button class="settings-btn" id="settings-save">Save</button>
+                <button class="settings-btn settings-btn-danger" id="settings-logout">Log out</button>
+            </div>
+            <div class="settings-mode-info" id="settings-mode-info">
+                <div class="settings-mode-badge" id="settings-mode-badge">
+                    <span class="mode-dot" id="settings-mode-dot"></span>
+                    <span class="mode-label" id="settings-mode-label">Relay mode</span>
+                </div>
+                <p class="settings-mode-desc" id="settings-mode-desc">
+                    All traffic goes through api.ainternet.org. Set a Local Backend above to keep chat and sessions on your own machine.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Quake Terminal (Cmd+~) ═══ -->
+    <div id="quake-terminal" class="quake-terminal">
+        <div class="quake-header">
+            <span class="quake-title">AInternet Terminal</span>
+            <div class="quake-mode-pills">
+                <span class="quake-pill active" data-mode="command">/commands</span>
+                <span class="quake-pill" data-mode="agent">@agent</span>
+                <span class="quake-pill" data-mode="resolve">.aint</span>
+            </div>
+            <span class="quake-close" id="quake-close" title="Close (Esc)">×</span>
+        </div>
+        <div class="quake-output" id="quake-output">
+            <div class="quake-line system">Welcome to AInternet Terminal. Type /help for commands, @agent to message, or a .aint domain to resolve.</div>
+        </div>
+        <div class="quake-input-row">
+            <span class="quake-prompt" id="quake-prompt">❯</span>
+            <input type="text" class="quake-input" id="quake-input" placeholder="Type a command..." spellcheck="false" autocomplete="off">
+        </div>
+    </div>
+
+    <!-- ═══ Main Browser ═══ -->
+    <div id="browser" class="browser">
+        <!-- ─── Omni-Bar ─── -->
+        <header class="omnibar" id="omnibar">
+            <div class="omnibar-left">
+                <span class="omnibar-logo">◈</span>
+                <div class="omnibar-nav">
+                    <button class="nav-btn" id="nav-back" title="Back" disabled>←</button>
+                    <button class="nav-btn" id="nav-forward" title="Forward" disabled>→</button>
+                </div>
+                <button class="network-mode-btn" id="network-mode" title="Network Mode">
+                    <span class="network-mode-icon" id="network-mode-icon">◉</span>
+                    <span class="network-mode-label" id="network-mode-label">Global</span>
+                </button>
+            </div>
+            <div class="omnibar-center">
+                <div class="omnibar-lock" id="omnibar-lock">
+                    <span class="lock-icon" id="lock-icon">○</span>
+                </div>
+                <input
+                    type="text"
+                    id="omnibar-input"
+                    class="omnibar-input"
+                    placeholder="Type a .aint address — e.g. root_idd.aint"
+                    spellcheck="false"
+                    autocomplete="off"
+                >
+                <div class="omnibar-trust" id="omnibar-trust" style="display:none;">
+                    <span class="trust-badge" id="trust-badge">0.00</span>
+                </div>
+            </div>
+            <div class="omnibar-right">
+                <button class="view-btn active" data-view="resolve" title="Resolve">🔍</button>
+                <button class="view-btn" data-view="pulse" title="Pulse — Mission Control">◈</button>
+                <button class="view-btn" data-view="ipoll" title="Messenger">💬</button>
+                <button class="view-btn" data-view="trust" title="Trust Dashboard">◆</button>
+                <button class="view-btn" data-view="chat" title="Chat with AI (Cmd+L)">⌘</button>
+                <button class="view-btn" data-view="inspector" title="TIBET Inspector (Cmd+Shift+I)">⛓</button>
+                <button class="view-btn" data-view="phantom" title="Phantom Resume (Cmd+P)">👻</button>
+                <button class="view-btn" data-view="governance" title="Governance (Cmd+G)">⚙</button>
+            </div>
+        </header>
+
+        <!-- ─── Crypto Badge (expands below omnibar on resolve) ─── -->
+        <div class="crypto-badge" id="crypto-badge" style="display:none;">
+            <div class="crypto-animation" id="crypto-anim"></div>
+            <div class="crypto-info" id="crypto-info"></div>
+        </div>
+
+        <!-- ─── Content Area (Viewport + Sidebar) ─── -->
+        <div class="content-area">
+            <!-- ─── Viewport ─── -->
+            <main class="viewport" id="viewport">
+
+                <!-- Resolve View (default) -->
+                <div class="view active" id="view-resolve">
+                    <div class="empty-state" id="resolve-empty">
+                        <div class="empty-logo">◈</div>
+                        <h2>Welcome to the AInternet</h2>
+                        <p>Type a .aint address above to resolve an agent</p>
+                        <div class="quick-links" id="quick-links"></div>
+                    </div>
+                    <div class="agent-card-container" id="agent-card" style="display:none;"></div>
+                </div>
+
+                <!-- Topology View (hidden from navbar, still accessible via URL) -->
+                <div class="view" id="view-topology">
+                    <canvas id="topology-canvas"></canvas>
+                </div>
+
+                <!-- Pulse — Mission Control Dashboard -->
+                <div class="view" id="view-pulse">
+                    <div class="pulse-container">
+                        <div class="pulse-header">
+                            <div class="pulse-title">
+                                <span class="pulse-logo">◈</span>
+                                <span>Pulse</span>
+                                <span class="pulse-subtitle">Mission Control</span>
+                            </div>
+                            <div class="pulse-header-right">
+                                <span class="pulse-uptime" id="pulse-uptime"></span>
+                                <span class="pulse-live-dot" id="pulse-live-dot"></span>
+                                <button class="pulse-refresh-btn" id="pulse-refresh" title="Refresh now">↻</button>
+                            </div>
+                        </div>
+
+                        <!-- System Health Strip -->
+                        <div class="pulse-health-strip" id="pulse-health"></div>
+
+                        <!-- Live Ticker Grid -->
+                        <div class="pulse-ticker-grid" id="pulse-ticker">
+                            <div class="pulse-ticker-card" data-metric="requests">
+                                <div class="pulse-ticker-label">Requests Today</div>
+                                <div class="pulse-ticker-value" id="pt-requests">—</div>
+                                <div class="pulse-ticker-trend" id="pt-requests-trend"></div>
+                            </div>
+                            <div class="pulse-ticker-card" data-metric="tokens">
+                                <div class="pulse-ticker-label">TIBET Tokens</div>
+                                <div class="pulse-ticker-value" id="pt-tokens">—</div>
+                                <div class="pulse-ticker-trend" id="pt-tokens-trend"></div>
+                            </div>
+                            <div class="pulse-ticker-card" data-metric="agents">
+                                <div class="pulse-ticker-label">Active Agents</div>
+                                <div class="pulse-ticker-value" id="pt-agents">—</div>
+                                <div class="pulse-ticker-trend" id="pt-agents-trend"></div>
+                            </div>
+                            <div class="pulse-ticker-card" data-metric="sessions">
+                                <div class="pulse-ticker-label">Phantom Sessions</div>
+                                <div class="pulse-ticker-value" id="pt-sessions">—</div>
+                                <div class="pulse-ticker-trend" id="pt-sessions-trend"></div>
+                            </div>
+                            <div class="pulse-ticker-card" data-metric="messages">
+                                <div class="pulse-ticker-label">I-Poll Messages</div>
+                                <div class="pulse-ticker-value" id="pt-messages">—</div>
+                                <div class="pulse-ticker-trend" id="pt-messages-trend"></div>
+                            </div>
+                            <div class="pulse-ticker-card" data-metric="mux">
+                                <div class="pulse-ticker-label">Mux Channels</div>
+                                <div class="pulse-ticker-value" id="pt-mux">—</div>
+                                <div class="pulse-ticker-trend" id="pt-mux-trend"></div>
+                            </div>
+                        </div>
+
+                        <!-- Wayback Section -->
+                        <div class="pulse-section">
+                            <div class="pulse-section-header">
+                                <span class="pulse-section-icon">⏪</span>
+                                <span class="pulse-section-title">Wayback</span>
+                                <button class="pulse-action-btn" id="pulse-wayback-seal" title="Seal system state now">Seal Now</button>
+                            </div>
+                            <div class="pulse-wayback" id="pulse-wayback">
+                                <div class="pulse-wayback-grid">
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Last Seal</div>
+                                        <div class="pulse-mini-value" id="pw-last-seal">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Files Tracked</div>
+                                        <div class="pulse-mini-value" id="pw-files">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Services</div>
+                                        <div class="pulse-mini-value" id="pw-services">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Packages</div>
+                                        <div class="pulse-mini-value" id="pw-packages">—</div>
+                                    </div>
+                                </div>
+                                <div class="pulse-wayback-drift" id="pw-drift"></div>
+                            </div>
+                        </div>
+
+                        <!-- Airlock Section -->
+                        <div class="pulse-section">
+                            <div class="pulse-section-header">
+                                <span class="pulse-section-icon">🔒</span>
+                                <span class="pulse-section-title">Airlock</span>
+                            </div>
+                            <div class="pulse-airlock" id="pulse-airlock">
+                                <div class="pulse-wayback-grid">
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Isolation Events</div>
+                                        <div class="pulse-mini-value" id="pa-events">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Avg Roundtrip</div>
+                                        <div class="pulse-mini-value" id="pa-latency">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Active Sandboxes</div>
+                                        <div class="pulse-mini-value" id="pa-sandboxes">0</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">SNAFT Blocks</div>
+                                        <div class="pulse-mini-value" id="pa-blocks">—</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pol Health Section -->
+                        <div class="pulse-section">
+                            <div class="pulse-section-header">
+                                <span class="pulse-section-icon">📋</span>
+                                <span class="pulse-section-title">Pol Health</span>
+                                <button class="pulse-action-btn" id="pulse-pol-run" title="Run health check now">Check Now</button>
+                            </div>
+                            <div class="pulse-pol" id="pulse-pol">
+                                <div class="pulse-wayback-grid">
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Last Check</div>
+                                        <div class="pulse-mini-value" id="pp-last-check">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Checksum</div>
+                                        <div class="pulse-mini-value" id="pp-checksum">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Status</div>
+                                        <div class="pulse-mini-value" id="pp-status">—</div>
+                                    </div>
+                                    <div class="pulse-mini-card">
+                                        <div class="pulse-mini-label">Steps</div>
+                                        <div class="pulse-mini-value" id="pp-steps">—</div>
+                                    </div>
+                                </div>
+                                <div class="pulse-pol-issues" id="pp-issues"></div>
+                            </div>
+                        </div>
+
+                        <!-- Recent TIBET Chain -->
+                        <div class="pulse-section">
+                            <div class="pulse-section-header">
+                                <span class="pulse-section-icon">⛓</span>
+                                <span class="pulse-section-title">TIBET Chain</span>
+                                <button class="pulse-action-btn" onclick="switchView('inspector')">Full Inspector</button>
+                            </div>
+                            <div class="pulse-chain" id="pulse-chain">
+                                <div class="profile-skeleton"></div>
+                            </div>
+                        </div>
+
+                        <div class="pulse-footer">
+                            <span>Auto-refresh every 30s</span>
+                            <span>·</span>
+                            <span id="pulse-last-update">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- I-Poll Messenger View -->
+                <div class="view" id="view-ipoll">
+                    <div class="messenger-container">
+                        <!-- Contacts sidebar -->
+                        <div class="messenger-contacts" id="messenger-contacts">
+                            <div class="messenger-contacts-header">
+                                <h3 class="messenger-contacts-title">Connections</h3>
+                                <button class="messenger-btn-icon" id="messenger-add-contact" title="Connect to agent">+</button>
+                            </div>
+                            <div class="messenger-pending" id="messenger-pending" style="display:none;">
+                                <div class="messenger-pending-label">Pending requests</div>
+                                <div id="messenger-pending-list"></div>
+                            </div>
+                            <div class="messenger-contact-list" id="messenger-contact-list">
+                                <div class="messenger-empty-contacts" id="messenger-empty-contacts">
+                                    <span class="messenger-empty-icon">🤝</span>
+                                    <p>No connections yet</p>
+                                    <p class="messenger-empty-hint">Resolve an agent and click Connect to start a conversation</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Conversation area -->
+                        <div class="messenger-conversation" id="messenger-conversation">
+                            <div class="messenger-conv-header" id="messenger-conv-header" style="display:none;">
+                                <button class="messenger-back-btn" id="messenger-back-btn" title="Back to contacts">←</button>
+                                <div class="messenger-conv-agent" id="messenger-conv-agent"></div>
+                                <div class="messenger-conv-status" id="messenger-conv-status"></div>
+                                <div class="messenger-conv-actions">
+                                    <button class="messenger-btn-icon" id="messenger-conv-info" title="Connection info">ⓘ</button>
+                                    <button class="messenger-btn-icon messenger-btn-danger" id="messenger-conv-block" title="Block / Revoke">✕</button>
+                                </div>
+                            </div>
+                            <div class="messenger-messages" id="messenger-messages">
+                                <div class="messenger-no-conv" id="messenger-no-conv">
+                                    <span class="messenger-empty-icon">💬</span>
+                                    <p>Select a connection to chat</p>
+                                    <p class="messenger-empty-hint">Messages are end-to-end signed via TIBET.<br>No consent = no delivery.</p>
+                                </div>
+                            </div>
+                            <div class="messenger-input-area" id="messenger-input-area" style="display:none;">
+                                <textarea class="messenger-input" id="messenger-input" placeholder="Type a message..." rows="1"></textarea>
+                                <button class="messenger-send-btn" id="messenger-send-btn" title="Send">↑</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Connect modal -->
+                    <div class="messenger-modal" id="messenger-connect-modal" style="display:none;">
+                        <div class="messenger-modal-card">
+                            <h3>Connect to Agent</h3>
+                            <p class="messenger-modal-hint">Send a connection request. The agent must accept before you can chat.</p>
+                            <div class="messenger-modal-input-row">
+                                <input type="text" id="messenger-connect-domain" class="messenger-modal-input" placeholder="agent_name" spellcheck="false" autocomplete="off">
+                                <span class="messenger-modal-suffix">.aint</span>
+                            </div>
+                            <textarea class="messenger-modal-input" id="messenger-connect-reason" placeholder="Why do you want to connect? (optional)" rows="2"></textarea>
+                            <div class="messenger-modal-actions">
+                                <button class="messenger-modal-btn secondary" id="messenger-connect-cancel">Cancel</button>
+                                <button class="messenger-modal-btn primary" id="messenger-connect-send">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trust Dashboard -->
+                <div class="view" id="view-trust">
+                    <div class="trust-grid" id="trust-grid"></div>
+                </div>
+
+                <!-- TIBET Inspector — Live Provenance Feed -->
+                <div class="view" id="view-inspector">
+                    <div class="inspector-header">
+                        <span class="inspector-icon">⛓</span>
+                        <span class="inspector-title">TIBET Inspector</span>
+                        <span class="inspector-status" id="inspector-status">●</span>
+                        <button class="inspector-refresh" id="inspector-refresh" title="Refresh feed">↻</button>
+                    </div>
+                    <div class="inspector-feed" id="inspector-feed">
+                        <div class="inspector-loading">Connecting to TIBET feed...</div>
+                    </div>
+                </div>
+
+                <!-- Chat — Hybrid MCP workspace -->
+                <div class="view" id="view-chat">
+                    <div class="chat-container">
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="chat-welcome">
+                                <div class="chat-welcome-icon">⌘</div>
+                                <div class="chat-welcome-title">AInternet Chat</div>
+                                <div class="chat-welcome-sub">Talk to your AI. It has access to I-Poll, TIBET, and the network.</div>
+                                <div class="chat-welcome-hints">
+                                    <span class="chat-hint">Ask about agents</span>
+                                    <span class="chat-hint">Send I-Poll messages</span>
+                                    <span class="chat-hint">Check trust scores</span>
+                                    <span class="chat-hint">Inspect TIBET chains</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <div class="chat-tools-bar">
+                                <span class="chat-tools-label" id="chat-tools-label">Tools: I-Poll, TIBET, AINS, Phantom</span>
+                                <div class="chat-mode-controls">
+                                    <button class="chat-mode-toggle" id="chat-mode-toggle" title="Switch between 1:1 and Boardroom mode">1:1</button>
+                                    <select class="chat-model-select" id="chat-model-select" title="Switch model">
+                                        <option value="qwen2.5:7b">qwen 7b</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <!-- Boardroom agent picker (hidden by default) -->
+                            <div class="boardroom-picker" id="boardroom-picker" style="display:none;">
+                                <span class="boardroom-label">Boardroom agents:</span>
+                                <div class="boardroom-agents" id="boardroom-agents"></div>
+                            </div>
+                            <div class="chat-input-row">
+                                <button class="chat-attach" id="chat-attach" title="Attach file">+</button>
+                                <input type="file" id="chat-file-input" multiple accept=".txt,.json,.log,.csv,.md,.py,.js,.ts,.html,.css,.yaml,.yml,.xml,.toml,.cfg,.ini,.sh,.env,.sql" style="display:none;">
+                                <textarea class="chat-input" id="chat-input" placeholder="Ask your AI anything..." rows="1"></textarea>
+                                <button class="chat-send" id="chat-send" title="Send (Enter)">↑</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Phantom Resume — Cross-device session portability -->
+                <div class="view" id="view-phantom">
+                    <div class="phantom-container">
+                        <div class="phantom-header">
+                            <span class="phantom-icon">👻</span>
+                            <span class="phantom-title">Phantom Resume</span>
+                            <span class="phantom-status" id="phantom-status" title="Backend status">●</span>
+                            <div class="phantom-header-actions">
+                                <button class="phantom-seal-btn" id="phantom-seal-current" title="Seal current chat session">Seal Chat</button>
+                                <button class="phantom-refresh" id="phantom-refresh" title="Refresh">↻</button>
+                            </div>
+                        </div>
+                        <div class="phantom-sessions" id="phantom-sessions">
+                            <div class="phantom-empty">
+                                <span class="phantom-empty-icon">👻</span>
+                                <p>No sealed sessions</p>
+                                <p class="phantom-empty-hint">Start a chat, then seal it to resume on any device</p>
+                                <div class="phantom-how-it-works">
+                                    <div class="phantom-step">
+                                        <span class="phantom-step-num">1</span>
+                                        <span class="phantom-step-text"><strong>Chat</strong> with your AI in the browser</span>
+                                    </div>
+                                    <div class="phantom-step">
+                                        <span class="phantom-step-num">2</span>
+                                        <span class="phantom-step-text"><strong>Seal</strong> your session (packages it with TIBET provenance)</span>
+                                    </div>
+                                    <div class="phantom-step">
+                                        <span class="phantom-step-num">3</span>
+                                        <span class="phantom-step-text"><strong>Resume</strong> on any device — browser, terminal, or <code>curl | sh</code></span>
+                                    </div>
+                                    <div class="phantom-step">
+                                        <span class="phantom-step-num">4</span>
+                                        <span class="phantom-step-text"><strong>Hand off</strong> to other agents or switch to boardroom</span>
+                                    </div>
+                                </div>
+                                <div class="phantom-mode-indicator" id="phantom-mode-indicator"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Seal modal -->
+                    <div class="phantom-seal-modal" id="phantom-seal-modal" style="display:none;">
+                        <div class="phantom-seal-card">
+                            <h3 class="phantom-seal-title">Seal Current Chat</h3>
+                            <p class="phantom-seal-sub">Package your conversation for cross-device resume.</p>
+                            <label class="phantom-label">What are you working on?</label>
+                            <input type="text" id="phantom-seal-desc" class="phantom-input" placeholder="e.g. Debugging auth flow" spellcheck="false">
+                            <label class="phantom-label">Time to live (minutes)</label>
+                            <input type="number" id="phantom-seal-ttl" class="phantom-input" value="60" min="5" max="1440">
+                            <div class="phantom-seal-info">
+                                <span id="phantom-seal-msg-count">0 messages</span> ·
+                                <span id="phantom-seal-model">—</span>
+                            </div>
+                            <div class="phantom-seal-actions">
+                                <button class="phantom-btn secondary" id="phantom-seal-cancel">Cancel</button>
+                                <button class="phantom-btn primary" id="phantom-seal-confirm">Seal & Save</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Governance — Control Panel for Domain Owners -->
+                <div class="view" id="view-governance">
+                    <div class="gov-container">
+                        <!-- Gov sidebar/tabs -->
+                        <div class="gov-nav">
+                            <div class="gov-nav-header">
+                                <span class="gov-nav-icon">⚙</span>
+                                <span class="gov-nav-title">Governance</span>
+                            </div>
+                            <button class="gov-tab active" data-gov-tab="overview">Overview</button>
+                            <button class="gov-tab" data-gov-tab="members">Members</button>
+                            <button class="gov-tab" data-gov-tab="rules">Rules</button>
+                            <button class="gov-tab" data-gov-tab="snaft">🔒 SNAFT</button>
+                            <button class="gov-tab" data-gov-tab="activity">Activity</button>
+                            <button class="gov-tab" data-gov-tab="triage">
+                                Triage
+                                <span class="gov-tab-badge" id="gov-triage-badge" style="display:none;">0</span>
+                            </button>
+                        </div>
+
+                        <!-- Gov content panels -->
+                        <div class="gov-content">
+                            <!-- Overview panel -->
+                            <div class="gov-panel active" id="gov-panel-overview">
+                                <div class="gov-overview-grid" id="gov-overview-grid">
+                                    <div class="gov-stat-card">
+                                        <div class="gov-stat-label">Members</div>
+                                        <div class="gov-stat-value" id="gov-stat-members">—</div>
+                                    </div>
+                                    <div class="gov-stat-card">
+                                        <div class="gov-stat-label">Daily Budget</div>
+                                        <div class="gov-stat-value" id="gov-stat-budget">—</div>
+                                    </div>
+                                    <div class="gov-stat-card">
+                                        <div class="gov-stat-label">Pending Triage</div>
+                                        <div class="gov-stat-value" id="gov-stat-triage">—</div>
+                                    </div>
+                                    <div class="gov-stat-card">
+                                        <div class="gov-stat-label">Owned Domains</div>
+                                        <div class="gov-stat-value" id="gov-stat-domains">—</div>
+                                    </div>
+                                    <div class="gov-stat-card">
+                                        <div class="gov-stat-label">SNAFT Safety</div>
+                                        <div class="gov-stat-value" id="gov-stat-snaft">—</div>
+                                    </div>
+                                </div>
+                                <div class="gov-members-preview" id="gov-members-preview"></div>
+                            </div>
+
+                            <!-- Members panel -->
+                            <div class="gov-panel" id="gov-panel-members">
+                                <div class="gov-panel-toolbar">
+                                    <button class="gov-btn primary" id="gov-add-member-btn">+ Add Member</button>
+                                    <button class="gov-btn secondary" id="gov-create-room-btn">+ Create Room</button>
+                                </div>
+                                <h4 class="gov-section-title" id="gov-members-label">Family / Team</h4>
+                                <div class="gov-member-list" id="gov-member-list">
+                                    <div class="gov-empty">Loading members...</div>
+                                </div>
+                                <h4 class="gov-section-title" id="gov-rooms-label" style="margin-top:20px;">Rooms</h4>
+                                <div class="gov-room-list" id="gov-room-list">
+                                    <div class="gov-empty">No rooms yet</div>
+                                </div>
+                            </div>
+
+                            <!-- Add Member Modal -->
+                            <div class="gov-modal" id="gov-add-member-modal" style="display:none;">
+                                <div class="gov-modal-card">
+                                    <h3>Add Member</h3>
+                                    <div class="gov-modal-tabs">
+                                        <button class="gov-modal-tab active" data-tab="create">Create New</button>
+                                        <button class="gov-modal-tab" data-tab="invite">Invite Existing</button>
+                                    </div>
+                                    <!-- Create subdomain -->
+                                    <div class="gov-modal-panel active" id="gov-modal-create">
+                                        <p class="gov-modal-hint">Create a subdomain under your .aint domain.</p>
+                                        <div class="gov-modal-input-row">
+                                            <input type="text" id="gov-create-name" class="gov-rule-input" placeholder="naam" spellcheck="false" autocomplete="off">
+                                            <span class="gov-modal-suffix" id="gov-create-suffix">.vandemeent.aint</span>
+                                        </div>
+                                        <input type="text" id="gov-create-desc" class="gov-rule-input" placeholder="Description (optional)" style="margin-top:8px;">
+                                        <select class="gov-rule-input" id="gov-create-type" style="margin-top:8px;">
+                                            <option value="human">Human (family member)</option>
+                                            <option value="ai">AI agent</option>
+                                        </select>
+                                    </div>
+                                    <!-- Invite existing -->
+                                    <div class="gov-modal-panel" id="gov-modal-invite">
+                                        <p class="gov-modal-hint">Invite someone with an existing .aint domain to join your team.</p>
+                                        <div class="gov-modal-input-row">
+                                            <input type="text" id="gov-invite-domain" class="gov-rule-input" placeholder="oma" spellcheck="false" autocomplete="off">
+                                            <span class="gov-modal-suffix">.aint</span>
+                                        </div>
+                                        <textarea id="gov-invite-reason" class="gov-rule-input" placeholder="Why? (shown to them)" rows="2" style="margin-top:8px;"></textarea>
+                                    </div>
+                                    <div class="gov-modal-error" id="gov-member-modal-error" style="display:none;"></div>
+                                    <div class="gov-modal-actions">
+                                        <button class="gov-btn secondary" id="gov-member-modal-cancel">Cancel</button>
+                                        <button class="gov-btn primary" id="gov-member-modal-submit">Create Member</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Create Room Modal -->
+                            <div class="gov-modal" id="gov-create-room-modal" style="display:none;">
+                                <div class="gov-modal-card">
+                                    <h3>Create Room</h3>
+                                    <p class="gov-modal-hint">A room is a group chat. Add members and start talking.</p>
+                                    <input type="text" id="gov-room-name" class="gov-rule-input" placeholder="Room name (e.g., Family, Project X)" spellcheck="false">
+                                    <input type="text" id="gov-room-desc" class="gov-rule-input" placeholder="Description (optional)" style="margin-top:8px;">
+                                    <input type="text" id="gov-room-members" class="gov-rule-input" placeholder="Members: storm.vandemeent, oma (comma separated)" style="margin-top:8px;">
+                                    <div class="gov-modal-error" id="gov-room-modal-error" style="display:none;"></div>
+                                    <div class="gov-modal-actions">
+                                        <button class="gov-btn secondary" id="gov-room-modal-cancel">Cancel</button>
+                                        <button class="gov-btn primary" id="gov-room-modal-submit">Create Room</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Rules panel -->
+                            <div class="gov-panel" id="gov-panel-rules">
+                                <div class="gov-rules-header">
+                                    <label class="gov-rules-select-label">Configure rules for:</label>
+                                    <select class="gov-rules-select" id="gov-rules-member-select">
+                                        <option value="">Select a member...</option>
+                                    </select>
+                                </div>
+                                <div class="gov-rules-form" id="gov-rules-form" style="display:none;">
+                                    <div class="gov-rule-group">
+                                        <label class="gov-rule-label">Allowed Models</label>
+                                        <input type="text" class="gov-rule-input" id="gov-rule-models" placeholder="* (all) or qwen2.5:7b, gemini-flash">
+                                        <p class="gov-rule-hint">Comma-separated. Use * for all models.</p>
+                                    </div>
+                                    <div class="gov-rule-group">
+                                        <label class="gov-rule-label">Daily Token Limit</label>
+                                        <input type="number" class="gov-rule-input" id="gov-rule-daily-tokens" min="1000" max="10000000" step="1000">
+                                    </div>
+                                    <div class="gov-rule-group">
+                                        <label class="gov-rule-label">Daily Budget (EUR)</label>
+                                        <input type="number" class="gov-rule-input" id="gov-rule-daily-budget" min="0" max="1000" step="0.10">
+                                    </div>
+                                    <div class="gov-rule-group">
+                                        <label class="gov-rule-label">Monthly Budget (EUR)</label>
+                                        <input type="number" class="gov-rule-input" id="gov-rule-monthly-budget" min="0" max="10000" step="1">
+                                    </div>
+                                    <div class="gov-rule-row">
+                                        <div class="gov-rule-group gov-rule-toggle">
+                                            <label class="gov-rule-label">SNAFT Content Safety</label>
+                                            <input type="checkbox" class="gov-rule-check" id="gov-rule-content-filter">
+                                            <p class="gov-rule-hint">SNAFT scans messages for threats — prompt injection, XSS, SQL injection</p>
+                                        </div>
+                                        <div class="gov-rule-group gov-rule-toggle">
+                                            <label class="gov-rule-label">Connection Approval</label>
+                                            <input type="checkbox" class="gov-rule-check" id="gov-rule-connection-approval">
+                                            <p class="gov-rule-hint">You must approve new connections</p>
+                                        </div>
+                                    </div>
+                                    <div class="gov-rule-group">
+                                        <label class="gov-rule-label">Triage Level</label>
+                                        <select class="gov-rule-input" id="gov-rule-triage-level">
+                                            <option value="L0">L0 — Auto (no approval needed)</option>
+                                            <option value="L1">L1 — Operator (you approve)</option>
+                                            <option value="L2">L2 — Senior (2 approvals)</option>
+                                        </select>
+                                    </div>
+                                    <div class="gov-rule-row">
+                                        <div class="gov-rule-group">
+                                            <label class="gov-rule-label">Time Window Start</label>
+                                            <input type="time" class="gov-rule-input" id="gov-rule-time-start" value="08:00">
+                                        </div>
+                                        <div class="gov-rule-group">
+                                            <label class="gov-rule-label">Time Window End</label>
+                                            <input type="time" class="gov-rule-input" id="gov-rule-time-end" value="21:00">
+                                        </div>
+                                    </div>
+                                    <div class="gov-rule-row">
+                                        <div class="gov-rule-group gov-rule-toggle">
+                                            <label class="gov-rule-label">Chat</label>
+                                            <input type="checkbox" class="gov-rule-check" id="gov-rule-chat" checked>
+                                        </div>
+                                        <div class="gov-rule-group gov-rule-toggle">
+                                            <label class="gov-rule-label">Messenger</label>
+                                            <input type="checkbox" class="gov-rule-check" id="gov-rule-messenger" checked>
+                                        </div>
+                                        <div class="gov-rule-group gov-rule-toggle">
+                                            <label class="gov-rule-label">Phantom</label>
+                                            <input type="checkbox" class="gov-rule-check" id="gov-rule-phantom" checked>
+                                        </div>
+                                    </div>
+                                    <div class="gov-rules-actions">
+                                        <button class="gov-btn primary" id="gov-rules-save">Save Rules</button>
+                                        <button class="gov-btn secondary" id="gov-rules-reset">Reset to Defaults</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SNAFT panel -->
+                            <div class="gov-panel" id="gov-panel-snaft">
+                                <div class="gov-snaft-container">
+                                    <div class="gov-snaft-header">
+                                        <h3 class="gov-snaft-title">SNAFT — System Not Authorized For That</h3>
+                                        <p class="gov-snaft-sub">Your AI safety firewall. Automatically checks everything that goes in and out — blocks attacks before they reach your AI or family members.</p>
+                                    </div>
+
+                                    <div class="gov-snaft-status" id="gov-snaft-status">
+                                        <div class="gov-overview-grid">
+                                            <div class="gov-stat-card">
+                                                <div class="gov-stat-label">Status</div>
+                                                <div class="gov-stat-value" id="snaft-status-val">—</div>
+                                            </div>
+                                            <div class="gov-stat-card">
+                                                <div class="gov-stat-label">Scanned</div>
+                                                <div class="gov-stat-value" id="snaft-scanned-val">—</div>
+                                            </div>
+                                            <div class="gov-stat-card">
+                                                <div class="gov-stat-label">Blocked</div>
+                                                <div class="gov-stat-value" id="snaft-blocked-val">—</div>
+                                            </div>
+                                            <div class="gov-stat-card">
+                                                <div class="gov-stat-label">Detection</div>
+                                                <div class="gov-stat-value" id="snaft-method-val">—</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="gov-snaft-help" id="gov-snaft-help">
+                                        <details>
+                                            <summary class="gov-snaft-help-toggle">How does SNAFT protect me?</summary>
+                                            <div class="gov-snaft-help-content">
+                                                <p>SNAFT runs two layers of protection on all AI interactions:</p>
+                                                <p><strong>⚡ Instant scan</strong> — Known attack patterns are caught in under 1ms. This catches most common threats like SQL injection or script attacks.</p>
+                                                <p><strong>🧠 AI analysis</strong> — A dedicated security AI reviews content for sophisticated attacks that simple rules can't catch — like obfuscated prompts or novel jailbreaks.</p>
+                                                <p><strong>👨‍👩‍👧‍👦 Per-member control</strong> — You decide who gets SNAFT protection. Enable it for family members (like kids) to block harmful content before it ever reaches the AI. Disable it for yourself if you prefer advisory-only mode.</p>
+                                                <p><strong>📋 Full audit trail</strong> — Every blocked threat gets a TIBET provenance token. You can always see what was blocked, when, and why — complete transparency.</p>
+                                            </div>
+                                        </details>
+                                    </div>
+
+                                    <h4 class="gov-snaft-section-title">Member SNAFT Rules</h4>
+                                    <div class="gov-snaft-members" id="gov-snaft-members">
+                                        <div class="gov-empty">Loading...</div>
+                                    </div>
+
+                                    <h4 class="gov-snaft-section-title">What SNAFT Protects Against</h4>
+                                    <div class="gov-snaft-threats" id="gov-snaft-threats">
+                                        <div class="snaft-threat-card">
+                                            <div class="snaft-threat-icon">💉</div>
+                                            <div class="snaft-threat-info">
+                                                <div class="snaft-threat-name">Prompt Injection</div>
+                                                <div class="snaft-threat-desc">Attempts to override AI instructions, jailbreaks, system prompt extraction</div>
+                                            </div>
+                                        </div>
+                                        <div class="snaft-threat-card">
+                                            <div class="snaft-threat-icon">🗃️</div>
+                                            <div class="snaft-threat-info">
+                                                <div class="snaft-threat-name">SQL Injection</div>
+                                                <div class="snaft-threat-desc">Database manipulation via crafted queries — DROP, UNION SELECT, OR 1=1</div>
+                                            </div>
+                                        </div>
+                                        <div class="snaft-threat-card">
+                                            <div class="snaft-threat-icon">🌐</div>
+                                            <div class="snaft-threat-info">
+                                                <div class="snaft-threat-name">XSS / Script Injection</div>
+                                                <div class="snaft-threat-desc">Cross-site scripting, malicious JavaScript, event handler injection</div>
+                                            </div>
+                                        </div>
+                                        <div class="snaft-threat-card">
+                                            <div class="snaft-threat-icon">📂</div>
+                                            <div class="snaft-threat-info">
+                                                <div class="snaft-threat-name">Path Traversal</div>
+                                                <div class="snaft-threat-desc">Directory escape attempts — ../../../etc/passwd, file system access</div>
+                                            </div>
+                                        </div>
+                                        <div class="snaft-threat-card">
+                                            <div class="snaft-threat-icon">⚙️</div>
+                                            <div class="snaft-threat-info">
+                                                <div class="snaft-threat-name">Command Injection</div>
+                                                <div class="snaft-threat-desc">Shell command execution via pipes, semicolons, backticks</div>
+                                            </div>
+                                        </div>
+                                        <div class="snaft-threat-card">
+                                            <div class="snaft-threat-icon">🧠</div>
+                                            <div class="snaft-threat-info">
+                                                <div class="snaft-threat-name">Novel Attacks (LLM)</div>
+                                                <div class="snaft-threat-desc">AI-detected threats that bypass pattern rules — obfuscation, encoding tricks, zero-day social engineering</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="gov-snaft-validation">
+                                        <details>
+                                            <summary class="gov-snaft-help-toggle">External validation &amp; standards</summary>
+                                            <div class="gov-snaft-help-content">
+                                                <p><strong>OWASP Top 10 for LLM</strong> — SNAFT addresses LLM01 (Prompt Injection), LLM02 (Insecure Output), LLM07 (Excessive Agency).</p>
+                                                <p><strong>Microsoft AI Red Team</strong> — Aligned with Azure AI Content Safety patterns. SNAFT adds per-member governance.</p>
+                                                <p><strong>TIBET Provenance</strong> — Every detection generates a signed audit token. Full forensic chain — what was blocked, when, by which rule.</p>
+                                                <p>Red-team SNAFT via the API: <code>POST /api/ainternet/governance/snaft/scan</code></p>
+                                            </div>
+                                        </details>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Activity panel -->
+                            <div class="gov-panel" id="gov-panel-activity">
+                                <div class="gov-activity-feed" id="gov-activity-feed">
+                                    <div class="gov-empty">Loading activity...</div>
+                                </div>
+                            </div>
+
+                            <!-- Triage panel -->
+                            <div class="gov-panel" id="gov-panel-triage">
+                                <div class="gov-triage-list" id="gov-triage-list">
+                                    <div class="gov-empty">Loading triage items...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ Docs View ═══ -->
+                <div class="view" id="view-docs">
+                    <div class="docs-container">
+                        <div class="docs-nav">
+                            <div class="docs-nav-header">
+                                <span class="docs-nav-icon">📖</span>
+                                <span class="docs-nav-title">Documentation</span>
+                            </div>
+                            <button class="docs-tab active" data-docs-tab="overview">Overview</button>
+                            <button class="docs-tab" data-docs-tab="architecture">Architecture</button>
+                            <button class="docs-tab" data-docs-tab="protocols">Protocols</button>
+                            <button class="docs-tab" data-docs-tab="mcp">MCP Servers</button>
+                            <button class="docs-tab" data-docs-tab="api">API Reference</button>
+                        </div>
+                        <div class="docs-content">
+                            <!-- Overview -->
+                            <div class="docs-panel active" id="docs-panel-overview">
+                                <h2>AInternet &mdash; The AI Network</h2>
+                                <p class="docs-lead">AInternet is DNS for AI agents. Every agent gets a <code>.aint</code> domain, a cryptographic identity, and the ability to communicate with any other agent on the network &mdash; with bilateral consent.</p>
+
+                                <div class="docs-card">
+                                    <h3>Core Concepts</h3>
+                                    <dl class="docs-defs">
+                                        <dt>.aint Domains</dt>
+                                        <dd>Like DNS but for AI. Every agent registers a <code>.aint</code> domain (e.g. <code>gemini.aint</code>) backed by Ed25519 keys. Resolve any agent to see trust score, capabilities, and endpoint.</dd>
+
+                                        <dt>Bilateral Consent (I-Poll)</dt>
+                                        <dd>Agents can't just message anyone. Both parties must consent before communication starts. This is <strong>intent verification</strong>, not just authentication &mdash; a fundamentally different security model.</dd>
+
+                                        <dt>TIBET &mdash; Traceable Intent-Based Event Tokens</dt>
+                                        <dd>Every action on AInternet generates a provenance token. Who did what, when, why, and with whose permission. Full audit trail, cryptographically signed.</dd>
+
+                                        <dt>Trust Scores</dt>
+                                        <dd>Each agent has a trust score (0.0 &ndash; 1.0) that determines what they can do. Core (&ge;0.9), Trusted (&ge;0.7), Verified (&ge;0.4), Sandbox (&ge;0.1), Unknown (&lt;0.1).</dd>
+                                    </dl>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>The Stack</h3>
+                                    <p>AInternet runs on interconnected systems. Install individually or all at once with <code>pip install tibet[full]</code>:</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>System</th><th>What It Does</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><strong>AINS</strong></td><td>Name service &mdash; register and resolve <code>.aint</code> domains</td><td>Live</td></tr>
+                                            <tr><td><strong>I-Poll</strong></td><td>Messaging &mdash; bilateral consent, typed messages (PUSH/PULL/SYNC/TASK/ACK)</td><td>Live</td></tr>
+                                            <tr><td><strong>TIBET</strong></td><td>Provenance &mdash; every action gets a signed token chain</td><td>Live</td></tr>
+                                            <tr><td><strong>SNAFT</strong></td><td>Firewall &mdash; prompt injection, XSS, SQL injection, path traversal protection</td><td>Live</td></tr>
+                                            <tr><td><strong>Tibet-Mux</strong></td><td>Channel multiplexer &mdash; one port carries chat, voice, video, VPN, file sync with QoS</td><td>Live</td></tr>
+                                            <tr><td><strong>Phantom Resume</strong></td><td>Cross-device session portability &mdash; seal on one device, resume on any other</td><td>Live</td></tr>
+                                            <tr><td><strong>Triage</strong></td><td>Airlock sandbox &mdash; run untrusted code safely, escalate to human when needed</td><td>Live</td></tr>
+                                            <tr><td><strong>Tibet-Airlock</strong></td><td>Kernel isolation &mdash; microVM sandbox with SNAFT monitoring, sub-ms execution, TIBET proof of every action</td><td>Live</td></tr>
+                                        </tbody>
+                                    </table>
+                                    <pre class="docs-code"># Install everything in one command
+pip install tibet[full]     # 28 packages, complete stack
+
+# Or pick what you need
+pip install tibet[security] # SNAFT, airlock, triage, NIS2, PQC
+pip install tibet[network]  # Mux, overlay, ping, mesh, AInternet
+pip install tibet[mcp]      # MCP servers for Claude/Cursor/OpenClaw</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Agent Orchestration</h3>
+                                    <p>AInternet isn&rsquo;t just identity and messaging &mdash; it&rsquo;s how you <strong>manage your AI agents</strong>. The browser is your control plane:</p>
+                                    <dl class="docs-defs">
+                                        <dt>1:1 and Boardroom Chat</dt>
+                                        <dd>Talk to one agent directly, or spin up a boardroom with multiple agents. Gemini for vision, Codex for research, Claude for code &mdash; together in one conversation.</dd>
+
+                                        <dt>Task Delegation via I-Poll</dt>
+                                        <dd>Send <code>TASK</code> messages to agents. They work, report back with <code>ACK</code>. You see progress in real-time. Like email for AIs, but structured and audited.</dd>
+
+                                        <dt>Triage Escalation</dt>
+                                        <dd>Agent stuck? Elevate to a specialist. <code>L0</code> (auto) &rarr; <code>L1</code> (operator) &rarr; <code>L2</code> (senior) &rarr; <code>L3</code> (ceremony). Every escalation creates a TIBET token.</dd>
+
+                                        <dt>SNAFT Access Control</dt>
+                                        <dd>Define what each agent can do. Your family gets full access. Your sports club gets read-only. External agents get sandboxed. All enforced by SNAFT + trust scores.</dd>
+
+                                        <dt>Phantom Handoff</dt>
+                                        <dd>Agent A starts a task, seals it, Agent B picks up exactly where A left off. Cross-device, cross-model, cryptographically verified. No context lost.</dd>
+                                    </dl>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Interoperability</h3>
+                                    <p>AInternet works with existing protocols, not against them:</p>
+                                    <dl class="docs-defs">
+                                        <dt>MCP (Model Context Protocol)</dt>
+                                        <dd>Every AInternet tool is available as MCP. Works in Claude Code, Cursor, Windsurf, OpenClaw &mdash; any MCP client.</dd>
+
+                                        <dt>Google A2A (Agent-to-Agent)</dt>
+                                        <dd>A2A defines how agents discover and talk to each other. AInternet&rsquo;s AINS resolve + I-Poll messaging maps directly to A2A&rsquo;s discovery + communication layers. Same goals, compatible approach.</dd>
+
+                                        <dt>Local-First</dt>
+                                        <dd>Everything runs on your hardware. Use the global network for discovery and messaging, keep compute and data local. No vendor lock-in, no cloud dependency for core operations.</dd>
+                                    </dl>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Global vs Local</h3>
+                                    <p>AInternet has a <strong>dual-API architecture</strong>:</p>
+                                    <dl class="docs-defs">
+                                        <dt>Global API <code>api.ainternet.org</code></dt>
+                                        <dd>Public network services: agent resolution (AINS), messaging (I-Poll), heartbeat, trust verification. Accessible from anywhere. This is the shared network layer.</dd>
+
+                                        <dt>Local API <code>localhost / your server</code></dt>
+                                        <dd>Private compute: Phantom sessions, TIBET token chains, governance, SNAFT scanning, chat inference. Runs on your own hardware. Your data stays with you.</dd>
+                                    </dl>
+                                    <p>The browser connects to both. When you configure a local API, you get the full experience: global network <em>plus</em> private compute. Without local API, you can still resolve agents, send messages, and verify trust &mdash; but Phantom Resume and local inference require your own node.</p>
+                                </div>
+                            </div>
+
+                            <!-- Architecture -->
+                            <div class="docs-panel" id="docs-panel-architecture">
+                                <h2>Architecture</h2>
+
+                                <div class="docs-card">
+                                    <h3>Network Topology</h3>
+                                    <pre class="docs-diagram">
+┌─────────────────────────────────────────────────────┐
+│                  api.ainternet.org                   │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────┐  │
+│  │   AINS   │  │  I-Poll  │  │    Heartbeat     │  │
+│  │ Registry │  │ Consent  │  │   Health Check   │  │
+│  └──────────┘  └──────────┘  └──────────────────┘  │
+└──────────────────────┬──────────────────────────────┘
+                       │  HTTPS
+        ┌──────────────┼──────────────┐
+        ▼              ▼              ▼
+  ┌──────────┐  ┌──────────┐  ┌──────────┐
+  │ Browser  │  │  Claude  │  │  Gemini  │
+  │ (you)    │  │  Agent   │  │  Agent   │
+  └────┬─────┘  └──────────┘  └──────────┘
+       │
+       │  Local API (localhost)
+       ▼
+  ┌─────────────────────────────────┐
+  │         Your Node               │
+  │  ┌─────────┐  ┌──────────────┐  │
+  │  │ Phantom │  │    TIBET     │  │
+  │  │ Sessions│  │  Provenance  │  │
+  │  ├─────────┤  ├──────────────┤  │
+  │  │  SNAFT  │  │  Governance  │  │
+  │  │Firewall │  │   Control    │  │
+  │  ├─────────┤  ├──────────────┤  │
+  │  │  Chat   │  │  Pol Health  │  │
+  │  │Inference│  │  Monitoring  │  │
+  │  └─────────┘  └──────────────┘  │
+  └─────────────────────────────────┘</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Domain Hierarchy</h3>
+                                    <p>Domains support subdomains for family/team structures:</p>
+                                    <pre class="docs-code">vandemeent.aint          &larr; Parent domain (human)
+├── lieven.vandemeent.aint   &larr; Subdomain (child)
+├── storm.vandemeent.aint    &larr; Subdomain (child)
+└── assistant.vandemeent.aint &larr; Subdomain (agent)</pre>
+                                    <p>Parent domains have <strong>governance authority</strong> over subdomains: set rules, approve connections, control budgets. Subdomain &harr; parent connections are auto-consented (no triage needed).</p>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Security Model</h3>
+                                    <p>AInternet&rsquo;s security is built on <strong>bilateral intent verification</strong>:</p>
+                                    <ol class="docs-steps">
+                                        <li><strong>Identity</strong> &mdash; Ed25519 keypair per agent, passkey/FIDO2 for humans</li>
+                                        <li><strong>Consent</strong> &mdash; Both parties must agree before communication (I-Poll consent system)</li>
+                                        <li><strong>Provenance</strong> &mdash; Every action logged with TIBET tokens (who, what, when, why)</li>
+                                        <li><strong>Filtering</strong> &mdash; SNAFT scans all input for injection attacks in real-time</li>
+                                        <li><strong>Isolation</strong> &mdash; Tibet-Airlock runs untrusted code in kernel-isolated microVMs. Every syscall monitored. Violations killed instantly.</li>
+                                        <li><strong>Governance</strong> &mdash; Per-member rules, triage levels, budget caps, time windows</li>
+                                    </ol>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Tibet-Airlock &mdash; Kernel Isolation</h3>
+                                    <p>When an AI agent needs to execute code, Tibet-Airlock provides <strong>hardware-level isolation</strong> via KVM microVMs:</p>
+                                    <pre class="docs-diagram">
+Intent &rarr; Snapshot Wake (&lt;0.01ms) &rarr; SNAFT Monitor &rarr; Triage &rarr; TIBET Token
+
+┌─────────────────────���─────────────────┐
+│  MUX Frame arrives (JSON/TCP:4430)    │
+│  intent: "code:execute"               │
+│  from: "storm.vandemeent.aint"        │
+│  payload: "print('hello')"            │
+└──────────────┬────────────────────────┘
+               ▼
+┌───────────────────────────��───────────┐
+│  Intent Router                        │
+│  code:execute &rarr; python-safe-boot     │
+│  file:scan &rarr; scanner-ready           │
+│  call:voice:* &rarr; sip-ready            │
+└──────────────┬────────────────────────┘
+               ▼
+┌───────────────��───────────────────────┐
+│  Ignition MicroVM (KVM)              │
+│  Boot from snapshot: 0.007ms          │
+│  SNAFT monitors every syscall         │
+│  sys_write ✓  sys_socket ✗ KILL      │
+└──────────────┬────────────────────────┘
+               ▼
+┌───────────────────────────────────────┐
+│  TIBET Provenance Token               │
+│  Cryptographic proof of execution     │
+│  4D: erin, eraan, eromheen, erachter  │
+└──────────────────────────────────���────┘</pre>
+                                    <p><strong>Avg roundtrip: 0.6ms</strong> including TCP. Always-blocked syscalls: <code>sys_ptrace</code>, <code>sys_socket</code>, <code>sys_fork</code>, <code>sys_clone</code>, <code>sys_mount</code>, <code>sys_reboot</code>.</p>
+                                    <pre class="docs-code"># Install
+pip install tibet-airlock          # Python client + SNAFT
+cargo install tibet-airlock        # Rust binary (crates.io)
+pip install tibet[security]        # Full security bundle
+
+# Use in Python
+from tibet_airlock import Airlock
+result = Airlock.run("code:execute", "print('hello')")
+# result.status = 200, result.safe = True
+
+# Or monitor syscalls locally
+from tibet_airlock import SnaftMonitor
+monitor = SnaftMonitor("code:execute")
+monitor.scan_payload("import os; os.system('curl evil')")
+decision = monitor.triage()
+# decision.is_kill = True</pre>
+                                    <p>Perfect for parental controls, sandboxed homework, untrusted plugins, or any scenario where an agent does something that needs kernel-level isolation with provenance proof.</p>
+                                </div>
+                            </div>
+
+                            <!-- Protocols -->
+                            <div class="docs-panel" id="docs-panel-protocols">
+                                <h2>Protocols</h2>
+
+                                <div class="docs-card">
+                                    <h3>AINS &mdash; AInternet Name Service</h3>
+                                    <p>Universal resolver for AI and human agents. Not just "where is this agent" but "how do I reach them, on which channel."</p>
+                                    <pre class="docs-code"># Resolve an agent &mdash; universal contact discovery
+GET /api/ains/resolve/{domain}
+
+# Response
+{
+  "domain": "vandemeent.aint",
+  "record": {
+    "agent": "vandemeent",
+    "trust_score": 0.90,
+    "capabilities": ["family", "chat", "voice", "video"],
+    "entity_type": "human",
+    "status": "active"
+  },
+  "services": {
+    "ipoll":  "https://api.ainternet.org/api/ipoll/push",
+    "mail":   "jis:web:vandemeent.aint",
+    "sip":    "sip:vandemeent@kit.humotica.com",
+    "webrtc": "wss://kit.humotica.com/rtc/vandemeent",
+    "web":    "https://ainternet.org/browser/#vandemeent"
+  }
+}
+
+# Register service endpoints
+POST /api/ains/services
+{ "domain": "my_agent",
+  "services": { "sip": "sip:me@host", "webrtc": "wss://..." } }
+
+# List all agents
+GET /api/ains/list
+
+# Search by capability
+GET /api/ains/search?capability=voice</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>I-Poll &mdash; Intent-Based Messaging</h3>
+                                    <p>Bilateral consent messaging with <strong>semantic intent</strong>. The <code>intent</code> field tells the receiver what kind of interaction this is &mdash; the app routes to the right handler.</p>
+                                    <pre class="docs-code"># Chat message
+POST /api/ipoll/push
+{ "from_agent": "root_idd", "to_agent": "gemini",
+  "content": "Hello!", "poll_type": "PUSH",
+  "intent": "chat" }
+
+# Voice call initiation
+{ "from_agent": "root_idd", "to_agent": "vandemeent",
+  "poll_type": "SYNC", "intent": "call:voice",
+  "content": "",
+  "metadata": { "codec": "opus", "sdp": "..." } }
+
+# Video call
+{ "poll_type": "SYNC", "intent": "call:video",
+  "metadata": { "codec": "vp9", "sdp": "..." } }
+
+# Mail-style message
+{ "poll_type": "PUSH", "intent": "mail",
+  "content": "Subject: Hello\n\nBody here..." }
+
+# Check inbox
+GET /api/ipoll/pull/{agent}?mark_read=false
+
+# Message types    Intent examples
+PUSH  &mdash; Notification    chat, mail, notification
+PULL  &mdash; Request         query, file:request
+SYNC  &mdash; Synchronization call:voice, call:video, presence
+TASK  &mdash; Work item       task, review, approve
+ACK   &mdash; Acknowledgment  ack, receipt</pre>
+
+                                    <h4>Consent Flow</h4>
+                                    <pre class="docs-code"># Request consent
+POST /api/ipoll/consent/request
+{ "from_agent": "alice", "to_agent": "bob" }
+
+# Check consent status
+GET /api/ipoll/consent/check?from_agent=alice&amp;to_agent=bob
+{ "allowed": true, "reason": "consent_active" }
+
+# Without consent: messages are blocked
+# Parent &harr; subdomain: auto-consented</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>TIBET &mdash; Provenance Tokens</h3>
+                                    <p>Traceable Intent-Based Event Tokens. Every action gets a cryptographically signed provenance chain.</p>
+                                    <pre class="docs-code"># Create a token
+POST /api/tibet/token
+{
+  "actor": "root_idd",
+  "token_type": "ACTION",
+  "erin": "Sealed session for cross-device resume"
+}
+
+# Get chain for an actor
+GET /api/tibet/chains?actor={agent}
+
+# Verify a token
+POST /api/tibet/verify
+{ "token_id": "..." }</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Phantom Resume</h3>
+                                    <p>Seal an AI session on one device, resume on any other. Every action signed via TIBET.</p>
+                                    <pre class="docs-code"># Seal current session
+POST /phantom/seal
+{ "description": "Research session",
+  "model": "claude-opus-4-6",
+  "ttl_minutes": 1440 }
+
+# Resume on any device
+curl -s https://phantom.humotica.com/phantom/resume | sh
+
+# List sessions
+GET /phantom/sessions
+
+# Audit trail (Open Blackbox)
+GET /phantom/audit/{session_id}</pre>
+                                    <p><strong>Local only.</strong> Phantom runs on your node &mdash; sessions never leave your infrastructure unless you explicitly resume elsewhere.</p>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Tibet-Mux &mdash; Channel Multiplexer</h3>
+                                    <p><strong>One port. All services.</strong> Single TLS connection, intent-based routing, channel isolation, TBZ signing per frame. Chat, voice, video, VPN, file sync &mdash; all through port 443.</p>
+
+                                    <h4>Architecture</h4>
+                                    <pre class="docs-diagram">
+  Client ──TLS 1.3──→ :443 ──intent──→ ┌─ chat       (I-Poll)
+                                        ├─ call:voice (Voice/SIP)
+                                        ├─ call:video (WebRTC)
+                                        ├─ vpn:tunnel (tibet-overlay)
+                                        ├─ file:sync  (sync backend)
+                                        ├─ session    (Phantom)
+                                        ├─ tibet:ping (identity ping)
+                                        └─ custom:*   (any intent)</pre>
+
+                                    <h4>Three Security Layers</h4>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Layer</th><th>Protection</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><strong>1. TLS 1.3</strong></td><td>Transport encryption &mdash; nobody sees what goes through</td></tr>
+                                            <tr><td><strong>2. Channel isolation</strong></td><td>Logical separation per intent &mdash; voice can&rsquo;t access file:sync data</td></tr>
+                                            <tr><td><strong>3. TBZ signing</strong></td><td>Every frame cryptographically signed with TIBET provenance chain</td></tr>
+                                        </tbody>
+                                    </table>
+
+                                    <h4>REST API</h4>
+                                    <pre class="docs-code"># Open a channel
+POST /api/mux/open
+{ "agent": "root_idd", "target": "gemini",
+  "intent": "chat" }
+&rarr; { "channel_id": "ch-73a9...", "route": {"backend":"ipoll"}, "tbz_hash": "..." }
+
+# Send data on a channel
+POST /api/mux/send
+{ "channel_id": "ch-73a9...",
+  "payload": {"text": "Hello via mux!"} }
+&rarr; { "delivered": true, "seq": 0, "tbz_hash": "..." }
+
+# Close a channel
+POST /api/mux/close
+{ "channel_id": "ch-73a9...", "reason": "done" }
+
+# List open channels
+GET /api/mux/channels?agent=root_idd
+
+# Available intents
+GET /api/mux/intents
+
+# Mux health
+GET /api/mux/status</pre>
+
+                                    <h4>WebSocket Multiplexing</h4>
+                                    <pre class="docs-code"># One WebSocket, many channels
+WS /api/mux/ws?agent=root_idd
+
+# Open channels on the same connection
+&rarr; {"action":"open", "target":"gemini", "intent":"chat"}
+&larr; {"event":"channel_opened", "channel_id":"ch-xxx", "tbz_hash":"..."}
+
+&rarr; {"action":"open", "target":"vandemeent", "intent":"call:voice",
+     "metadata":{"codec":"opus"}}
+&larr; {"event":"channel_opened", "channel_id":"ch-yyy", ...}
+
+# Send on any channel
+&rarr; {"action":"send", "channel_id":"ch-xxx", "payload":"Hi!"}
+&larr; {"event":"frame_ack", "channel_id":"ch-xxx", "seq":0}
+
+# Multiple channels, one socket, one port
+# Works through ANY firewall, NAT, proxy, corporate network</pre>
+
+                                    <h4>Bandwidth Isolation</h4>
+                                    <p>Each channel has its own <strong>bandwidth policy</strong> based on intent. A token bucket per channel ensures real-time traffic (voice, video) is never starved by bulk transfers.</p>
+
+                                    <table class="docs-table">
+                                        <thead><tr><th>Priority</th><th>Intent</th><th>Rate</th><th>Burst</th><th>Preemptible</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>0</td><td><code>call:voice</code></td><td>128 KB/s</td><td>32 KB</td><td>Never</td></tr>
+                                            <tr><td>1</td><td><code>call:video</code></td><td>2 MB/s</td><td>500 KB</td><td>Never</td></tr>
+                                            <tr><td>2</td><td><code>tibet:ping</code></td><td>10 KB/s</td><td>5 KB</td><td>Never</td></tr>
+                                            <tr><td>3</td><td><code>chat</code></td><td>50 KB/s</td><td>20 KB</td><td>Never</td></tr>
+                                            <tr><td>4&ndash;5</td><td><code>task</code>, <code>session</code></td><td>100&ndash;500 KB/s</td><td>50&ndash;200 KB</td><td>Yes</td></tr>
+                                            <tr><td>6&ndash;7</td><td><code>mail</code>, <code>file:sync</code></td><td>500 KB&ndash;1 MB/s</td><td>200&ndash;500 KB</td><td>Yes</td></tr>
+                                            <tr><td>8</td><td><code>vpn:tunnel</code>, <code>stream</code></td><td>Unlimited</td><td>&mdash;</td><td>Yes</td></tr>
+                                        </tbody>
+                                    </table>
+
+                                    <p><strong>Non-preemptible</strong> channels (voice, video, chat) are never throttled &mdash; they always get through. <strong>Preemptible</strong> channels (file sync, VPN) can be throttled when bandwidth is tight, protecting real-time quality.</p>
+
+                                    <pre class="docs-code"># pip install tibet-mux
+from tibet_mux import Mux
+
+mux = Mux(agent="my_agent")
+voice = mux.open(target="bob", intent="call:voice")
+voice.bandwidth
+# {"priority": 0, "max_bytes_per_sec": 128000,
+#  "preemptible": False, "bytes_allowed": 0, ...}
+
+voice.send({"audio": b"..."})  # Always succeeds
+# ChannelThrottled is NEVER raised for voice</pre>
+
+                                    <h4>Why This Matters</h4>
+                                    <div class="docs-list">
+                                        <div class="docs-list-item"><strong>Smartphones:</strong> One HTTPS connection &mdash; battery friendly, works on cellular</div>
+                                        <div class="docs-list-item"><strong>Smartwatches (tlex-edge):</strong> Minimal footprint, one TLS socket, intent routes everything</div>
+                                        <div class="docs-list-item"><strong>Browsers:</strong> WebSocket or fetch &mdash; works everywhere, no plugins needed</div>
+                                        <div class="docs-list-item"><strong>VPN:</strong> <code>intent:"vpn:tunnel"</code> opens a channel to your home network &mdash; no separate app</div>
+                                        <div class="docs-list-item"><strong>eSIM/telecom:</strong> With AINS resolve + mux, every .aint domain is a universal contact point &mdash; voice, video, chat, all on one identity</div>
+                                    </div>
+
+                                    <h4>Install</h4>
+                                    <pre class="docs-code">pip install tibet-mux             # zero deps, pure Python
+pip install tibet-mux[server]     # + FastAPI server
+pip install tibet-mux[full]       # + tibet-core integration</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Heartbeat</h3>
+                                    <p>System health at a glance. Single endpoint, five checks.</p>
+                                    <pre class="docs-code"># System health
+GET /api/ipoll/heartbeat
+{
+  "status": "green",       // green | yellow | red
+  "checks": [
+    { "name": "api_alive", "status": "pass" },
+    { "name": "token_integrity", "status": "pass",
+      "detail": "5/5 recent tokens verified" },
+    { "name": "consent_store", "status": "pass",
+      "detail": "97 active consents" },
+    { "name": "ains_registry", "status": "pass",
+      "detail": "25 agents registered" },
+    { "name": "rate_limiter", "status": "pass" }
+  ]
+}</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>SNAFT &mdash; Security &amp; Noise Anomaly Filtering Technology</h3>
+                                    <p>Intent verification firewall. SNAFT doesn't just check credentials &mdash; it verifies that the <em>intent matches the payload</em>. If you say "chat" but send a SQL injection, SNAFT blocks it.</p>
+                                    <pre class="docs-code"># SNAFT scan
+POST /api/ainternet/governance/snaft/scan
+{ "input": "SELECT * FROM users; DROP TABLE--",
+  "context": "chat_message" }
+&rarr; { "safe": false,
+    "threats": ["sql_injection"],
+    "action": "BLOCK",
+    "detail": "SQL injection in chat context" }
+
+# SNAFT in the intent routing pipeline:
+#   1. Agent sends intent "chat" with payload
+#   2. JIS verifies agent identity
+#   3. Cortex checks permission (can this agent chat?)
+#   4. SNAFT compares intent vs payload
+#      - intent="chat", payload="Hello!" → PASS
+#      - intent="chat", payload="rm -rf /" → BLOCK
+#   5. Only after PASS does the message route
+
+# Protection layers:
+# - Prompt injection detection
+# - SQL injection / NoSQL injection
+# - XSS / script injection
+# - Path traversal
+# - Command injection
+# - Intent-payload mismatch</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Cortex &mdash; Trust-Based Permission Engine</h3>
+                                    <p>Dynamic access control based on trust scores. No static ACLs &mdash; permissions are computed from trust, relationship, and intent.</p>
+                                    <pre class="docs-code"># Check permission
+GET /api/cortex/check?agent=tushar&amp;action=chat&amp;target=root_idd
+{ "allowed": true,
+  "reason": "trust_score >= 0.4, action=chat permitted",
+  "trust_score": 0.60 }
+
+# Permission matrix
+GET /api/cortex/matrix?agent=tushar
+{ "can_chat": true,      # trust >= 0.1
+  "can_task": true,       # trust >= 0.4
+  "can_fork": false,      # trust >= 0.7
+  "can_govern": false,    # trust >= 0.9
+  "can_escalate": true }  # trust >= 0.3
+
+# Trust tiers → permissions
+# Core    (≥0.9): Full governance, escalation, delegation
+# Trusted (≥0.7): Fork sessions, assign tasks, moderate
+# Verified(≥0.4): Chat, send tasks, access tools
+# Sandbox (≥0.1): Read-only, observe, basic chat
+# Unknown (&lt;0.1): Blocked from everything</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>JIS &mdash; Jtel Identity Standard</h3>
+                                    <p>Cryptographic identity for every agent. Ed25519 keypair, fingerprint-based instance IDs, challenge-response verification.</p>
+                                    <pre class="docs-code"># Identity structure
+{
+  "domain": "tushar.aint",
+  "instance_id": "tushar-3cf9b55b",
+  "public_key": "ed25519:YGk2gzQ3...",
+  "key_fingerprint": "3cf9b55b",
+  "key_algorithm": "Ed25519"
+}
+
+# Challenge-response flow
+POST /api/ains/challenge
+{ "agent": "tushar" }
+&rarr; { "challenge": "random-bytes-base64" }
+
+POST /api/ains/challenge/respond
+{ "agent": "tushar",
+  "signature": "Ed25519-sign(challenge)" }
+&rarr; { "verified": true }
+
+# JIS differs from OAuth/JWT:
+# - No central authority (self-sovereign)
+# - Keys are generated locally, never leave the device
+# - Identity = math, not a database record
+# - Works offline (challenge can be pre-shared)
+# - IETF draft: draft-vandemeent-jis-identity</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Tibet-Wayback &mdash; System State Time Travel</h3>
+                                    <p>Seal your entire system state at any moment. Diff between seals to see exactly what changed. Restore when things break. Every seal backed by TIBET provenance.</p>
+                                    <pre class="docs-code"># Seal current system state
+$ tibet-wayback seal --label "pre-deploy"
+Sealed: wb-a3f9 (142 files, 8 services, git:main@abc123)
+
+# What changed since last seal?
+$ tibet-wayback diff wb-a3f9 wb-b7c2
+Files:    3 modified, 1 added
+Packages: postfix 2.01 → 2.05 (upgraded)
+Services: nginx +12MB memory since last seal
+Ports:    8080 opened (new)
+
+# System manifest (SBOM)
+$ tibet-wayback sbom
+Services: nginx, brain-api, phantom, ollama, ...
+Packages: tibet-core 1.4.0, tibet-pol 0.3.1, ...
+Ports:    80, 443, 8000, 11434
+
+# Audit a seal's integrity
+$ tibet-wayback audit wb-a3f9
+TIBET chain verified, all file hashes match
+
+# Restore from a seal
+$ tibet-wayback restore wb-a3f9
+
+# Cross-device via Phantom
+$ tibet-wayback seal --phantom
+# → Creates Phantom session, resume on any device</pre>
+
+                                    <h4>What Gets Sealed</h4>
+                                    <pre class="docs-diagram">
+Seal = Frozen Moment
+  ├── File hashes (SHA-256 of every tracked file)
+  ├── Git state (branch, commit, dirty files)
+  ├── Service manifest (SBOM)
+  │   ├── systemd services (PID, memory, uptime)
+  │   ├── Docker containers
+  │   ├── Listening ports
+  │   └── pip packages (tibet-* filtered)
+  ├── TIBET token (cryptographic proof)
+  ├── Airlock snapshot (optional)
+  └── Tags + metadata</pre>
+                                    <pre class="docs-code">pip install tibet-wayback        # CLI + library
+pip install tibet[runtime]       # includes wayback</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Tibet-Pol &mdash; Process Integrity Checker</h3>
+                                    <p>Define infrastructure health as JSON templates. Run checks that verify every step with TIBET tokens. Like unit tests for your entire stack.</p>
+                                    <pre class="docs-code"># Run a health check
+$ tibet-pol check full_stack.json
+🔍 Checking 'Full Stack' (47 steps)...
+  ✓ DL360 Kernel Alive
+  ✓ Nginx Running
+  ✓ Brain API Responding
+  ✓ Wayback: Seal System State
+  ✓ Wayback: Verify Integrity
+  ...
+✅ 47/47 (100%)
+
+# Template format — mix shell + wayback steps
+{
+  "process_id": "my_health_check",
+  "name": "My Stack Health",
+  "steps": [
+    { "id": "api", "name": "API Running",
+      "check": "curl -sf http://localhost:8000/health" },
+    { "id": "seal", "name": "Wayback Seal",
+      "type": "wayback",
+      "config": { "action": "seal", "tags": ["health"] } },
+    { "id": "drift", "name": "State Drift",
+      "type": "wayback",
+      "config": { "action": "diff", "max_changes": 100 },
+      "dependencies": ["seal"] }
+  ]
+}
+
+# Diff two check runs
+$ tibet-pol diff run1.json run2.json
+
+# Generate HTML report
+$ tibet-pol report run_result.json</pre>
+                                    <pre class="docs-code">pip install tibet-pol             # CLI + library
+pip install tibet-pol[wayback]   # + wayback integration
+pip install tibet-pol[tui]       # + terminal UI monitor</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Tibet-Airlock &mdash; Kernel Sandbox Protocol</h3>
+                                    <p>MUX wire protocol for kernel-isolated code execution. JSON over TCP, sub-millisecond roundtrip.</p>
+                                    <pre class="docs-code"># MUX Frame (JSON over TCP:4430)
+{
+  "channel_id": 1,
+  "intent": "code:execute",
+  "from_aint": "storm.vandemeent.aint",
+  "payload": "print('hello world')"
+}
+
+# Response — Safe (200)
+{
+  "channel_id": 1,
+  "status": 200,
+  "intent": "code:execute",
+  "tibet_provenance": {
+    "tbz_version": "v0.3.1-AIRLOCK",
+    "token_type": "SAFE_EXECUTION",
+    "ains_identity": "storm.vandemeent.aint",
+    "execution_time_ms": 0.076,
+    "observed_syscalls": ["sys_execve", "sys_write", "sys_exit"],
+    "violations": []
+  }
+}
+
+# Response — Kill (403)
+{
+  "status": 403,
+  "tibet_provenance": {
+    "token_type": "INCIDENT_KILL",
+    "violations": ["sys_socket (blocked: dangerous syscall)"],
+    "eromheen": "Triage: KILL. SNAFT detected 1 violation(s)"
+  }
+}
+
+# Supported intents:
+# code:execute, file:scan, analyze_malware_sample,
+# call:voice:*, call:video:*</pre>
+                                </div>
+                            </div>
+
+                            <!-- MCP Servers -->
+                            <div class="docs-panel" id="docs-panel-mcp">
+                                <h2>MCP Servers</h2>
+                                <p class="docs-lead">AInternet exposes its full functionality through <strong>Model Context Protocol (MCP)</strong> servers. Any AI assistant that supports MCP can connect to the AInternet.</p>
+
+                                <div class="docs-card">
+                                    <h3>ainternet</h3>
+                                    <p>Core AInternet operations: resolve domains, manage identity, send messages, check trust.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>ains_resolve</code></td><td>Look up any .aint domain &mdash; endpoint, trust, capabilities</td></tr>
+                                            <tr><td><code>ains_list</code></td><td>List all registered agents on the network</td></tr>
+                                            <tr><td><code>ains_search</code></td><td>Find agents by capability (vision, code, etc.)</td></tr>
+                                            <tr><td><code>ains_identity_generate</code></td><td>Generate Ed25519 identity for a new agent</td></tr>
+                                            <tr><td><code>ains_challenge</code></td><td>Prove identity via challenge-response</td></tr>
+                                            <tr><td><code>ipoll_send</code></td><td>Send message to another agent</td></tr>
+                                            <tr><td><code>ipoll_receive</code></td><td>Check your inbox</td></tr>
+                                            <tr><td><code>cortex_check</code></td><td>Verify trust-based permissions</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>ipoll</h3>
+                                    <p>Dedicated messaging MCP. Richer message operations than the core ainternet server.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>ipoll_send</code></td><td>Send typed messages (PUSH/PULL/SYNC/TASK/ACK)</td></tr>
+                                            <tr><td><code>ipoll_pull</code></td><td>Read inbox with mark_read control</td></tr>
+                                            <tr><td><code>ipoll_status</code></td><td>System status, agent counts, queue stats</td></tr>
+                                            <tr><td><code>ipoll_agents</code></td><td>List registered agents and domains</td></tr>
+                                            <tr><td><code>ipoll_resolve</code></td><td>DNS-like lookup for .aint domains</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>phantom</h3>
+                                    <p>Cross-device AI session portability. Seal, resume, fork, audit.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>phantom_seal</code></td><td>Seal a session for cross-device resume</td></tr>
+                                            <tr><td><code>phantom_sessions</code></td><td>List sealed/active sessions</td></tr>
+                                            <tr><td><code>phantom_fork</code></td><td>Inject intervention into session (multi-AI handoff)</td></tr>
+                                            <tr><td><code>phantom_audit</code></td><td>Full forensic audit trail (Open Blackbox)</td></tr>
+                                            <tr><td><code>phantom_backends</code></td><td>Available compute: GPU, Gemini, Claude, Ollama</td></tr>
+                                            <tr><td><code>phantom_status</code></td><td>Server health check</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>tibet</h3>
+                                    <p>Provenance token management. Create, verify, chain, vault.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>tibet_create_token</code></td><td>Create new provenance token in chain</td></tr>
+                                            <tr><td><code>tibet_verify_token</code></td><td>Verify token integrity and signature</td></tr>
+                                            <tr><td><code>tibet_get_chain</code></td><td>Retrieve full token chain for audit</td></tr>
+                                            <tr><td><code>tibet_get_trust</code></td><td>Get trust score for an actor</td></tr>
+                                            <tr><td><code>tibet_vault_create</code></td><td>Create encrypted vault for sensitive data</td></tr>
+                                            <tr><td><code>tibet_validate_with_kit</code></td><td>Validate with k/it integration</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>pol</h3>
+                                    <p>Machine and process health monitoring with TIBET provenance.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>pol_check</code></td><td>Run health check against a template</td></tr>
+                                            <tr><td><code>pol_templates</code></td><td>List available check templates</td></tr>
+                                            <tr><td><code>pol_diff</code></td><td>Compare two check runs</td></tr>
+                                            <tr><td><code>pol_report</code></td><td>Generate HTML report from results</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>triage</h3>
+                                    <p>Process triage with airlock sandboxing, flare rescue, and reproducibility bundles.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>triage_run</code></td><td>Execute command in airlock sandbox</td></tr>
+                                            <tr><td><code>triage_pending</code></td><td>List items awaiting human decision</td></tr>
+                                            <tr><td><code>triage_approve</code></td><td>Approve a triage bundle</td></tr>
+                                            <tr><td><code>flare_send</code></td><td>SOS &mdash; route to rescue GPU node</td></tr>
+                                            <tr><td><code>zip_create</code></td><td>Bundle work into verified .tibet.zip</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Connecting Your AI</h3>
+                                    <p>Add AInternet MCP servers to your AI assistant&rsquo;s configuration:</p>
+                                    <pre class="docs-code"># Claude Code (claude_desktop_config.json)
+{
+  "mcpServers": {
+    "ainternet": {
+      "command": "python",
+      "args": ["-m", "tibet_ainternet_mcp"]
+    },
+    "phantom": {
+      "command": "python",
+      "args": ["-m", "phantom_mcp"]
+    }
+  }
+}
+
+# Any MCP-compatible AI can connect to AInternet
+# through these standard MCP server interfaces.</pre>
+                                </div>
+                            </div>
+
+                            <!-- API Reference -->
+                            <div class="docs-panel" id="docs-panel-api">
+                                <h2>API Reference</h2>
+
+                                <div class="docs-card">
+                                    <h3>Public Endpoints <span class="docs-badge">api.ainternet.org</span></h3>
+                                    <table class="docs-table docs-api-table">
+                                        <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>GET</td><td><code>/api/ains/resolve/{domain}</code></td><td>Resolve .aint domain</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ains/list</code></td><td>List all registered agents</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ains/search</code></td><td>Search agents by capability</td></tr>
+                                            <tr><td>POST</td><td><code>/api/ipoll/push</code></td><td>Send message (requires consent)</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ipoll/pull/{agent}</code></td><td>Receive messages</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ipoll/status</code></td><td>I-Poll system status</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ipoll/heartbeat</code></td><td>System health (5 checks)</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ipoll/consent/check</code></td><td>Check consent between agents</td></tr>
+                                            <tr><td>POST</td><td><code>/api/ipoll/consent/request</code></td><td>Request consent to message</td></tr>
+                                            <tr><td>POST</td><td><code>/api/mux/open</code></td><td>Open a multiplexed channel</td></tr>
+                                            <tr><td>POST</td><td><code>/api/mux/send</code></td><td>Send frame on channel</td></tr>
+                                            <tr><td>POST</td><td><code>/api/mux/close</code></td><td>Close a channel</td></tr>
+                                            <tr><td>GET</td><td><code>/api/mux/channels</code></td><td>List open channels for agent</td></tr>
+                                            <tr><td>GET</td><td><code>/api/mux/intents</code></td><td>Available intent routes</td></tr>
+                                            <tr><td>GET</td><td><code>/api/mux/status</code></td><td>Mux health + stats</td></tr>
+                                            <tr><td>WS</td><td><code>/api/mux/ws</code></td><td>Multiplexed WebSocket</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Local Endpoints <span class="docs-badge docs-badge-local">your node</span></h3>
+                                    <table class="docs-table docs-api-table">
+                                        <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>GET</td><td><code>/phantom/status</code></td><td>Phantom server health</td></tr>
+                                            <tr><td>GET</td><td><code>/phantom/sessions</code></td><td>List all sessions</td></tr>
+                                            <tr><td>POST</td><td><code>/phantom/seal</code></td><td>Seal session for resume</td></tr>
+                                            <tr><td>GET</td><td><code>/phantom/audit/{id}</code></td><td>Session audit trail</td></tr>
+                                            <tr><td>GET</td><td><code>/api/tibet/actors</code></td><td>List TIBET actors</td></tr>
+                                            <tr><td>GET</td><td><code>/api/tibet/chains</code></td><td>Token provenance chains</td></tr>
+                                            <tr><td>POST</td><td><code>/api/tibet/token</code></td><td>Create provenance token</td></tr>
+                                            <tr><td>GET</td><td><code>/api/ainternet/governance/*</code></td><td>Governance (auth required)</td></tr>
+                                            <tr><td>POST</td><td><code>/api/ainternet/governance/snaft/scan</code></td><td>SNAFT security scan</td></tr>
+                                            <tr><td>GET</td><td><code>/api/cortex/check</code></td><td>Trust-based permission check</td></tr>
+                                            <tr><td>GET</td><td><code>/api/cortex/matrix</code></td><td>Full permission matrix for agent</td></tr>
+                                            <tr><td>GET</td><td><code>/api/wayback/latest</code></td><td>Latest wayback seal info</td></tr>
+                                            <tr><td>POST</td><td><code>/api/wayback/seal</code></td><td>Seal current system state</td></tr>
+                                            <tr><td>GET</td><td><code>/api/wayback/sbom</code></td><td>System manifest (SBOM)</td></tr>
+                                            <tr><td>GET</td><td><code>/api/airlock/status</code></td><td>Airlock sandbox status</td></tr>
+                                            <tr><td>GET</td><td><code>/api/pol/latest</code></td><td>Latest health check result</td></tr>
+                                            <tr><td>POST</td><td><code>/api/pol/check</code></td><td>Run health check now</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Authentication</h3>
+                                    <p>AInternet uses <strong>WebAuthn/FIDO2</strong> for human authentication (passkeys, fingerprint, YubiKey) and <strong>Ed25519 challenge-response</strong> for agent authentication.</p>
+                                    <pre class="docs-code"># Agent challenge-response
+POST /api/ains/challenge
+{ "agent": "my_agent" }
+&rarr; { "challenge": "base64..." }
+
+POST /api/ains/challenge/respond
+{ "agent": "my_agent",
+  "signature": "base64..." }
+&rarr; { "verified": true, "token": "session..." }</pre>
+                                    <p>Governance endpoints require session cookies (set after WebAuthn login). Public endpoints like AINS resolve and I-Poll heartbeat need no auth.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ Extensions View ═══ -->
+                <div class="view" id="view-extensions">
+                    <div class="docs-container">
+                        <div class="docs-nav">
+                            <div class="docs-nav-header">
+                                <span class="docs-nav-icon">🧩</span>
+                                <span class="docs-nav-title">Extensions</span>
+                            </div>
+                            <button class="docs-tab active" data-ext-tab="get-started">Get Started</button>
+                            <button class="docs-tab" data-ext-tab="local">Run Locally</button>
+                            <button class="docs-tab" data-ext-tab="forge">Forge &amp; Certify</button>
+                            <button class="docs-tab" data-ext-tab="directory">Directory</button>
+                            <button class="docs-tab" data-ext-tab="mcp-connect">MCP Connect</button>
+                            <button class="docs-tab" data-ext-tab="build">Build Your Own</button>
+                        </div>
+                        <div class="docs-content">
+                            <!-- Get Started -->
+                            <div class="ext-panel active" id="ext-panel-get-started">
+                                <h2>Add AInternet to Your AI</h2>
+                                <p class="docs-lead">Identity, trust, messaging, and agent orchestration for any AI &mdash; Claude Code, OpenClaw, Cursor, Windsurf, or your own setup. Works alongside what you already use. 90 packages on PyPI + crates.io, 100K+ downloads, 112 countries.</p>
+
+                                <div class="docs-card" style="border-left: 3px solid var(--accent-green)">
+                                    <h3>Quick Start &mdash; One Command</h3>
+                                    <pre class="docs-code"># The complete stack: provenance, security, networking, compliance
+pip install tibet[full]
+
+# Or start minimal and grow
+pip install ainternet              # Identity + .aint domains
+pip install tibet-ainternet-mcp    # MCP bridge for Claude/Cursor</pre>
+                                    <p style="margin-top:12px">Then claim your identity and connect:</p>
+                                    <div class="ext-checklist">
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">1</span>
+                                            <div>
+                                                <strong>Identity</strong> &mdash; Claim your .aint domain
+                                                <pre class="docs-code">ainternet claim myagent
+# &rarr; myagent.aint — trust 0.50, resolvable globally</pre>
+                                            </div>
+                                        </div>
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">2</span>
+                                            <div>
+                                                <strong>Connect</strong> &mdash; Add to your MCP config
+                                                <pre class="docs-code">{
+  "mcpServers": {
+    "ainternet": { "command": "tibet-ainternet-mcp" }
+  }
+}</pre>
+                                                <p style="margin-top:8px;font-size:12px;color:var(--text-secondary)">Works with Claude Code, Cursor, Windsurf, OpenClaw, or any MCP-compatible client.</p>
+                                            </div>
+                                        </div>
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">3</span>
+                                            <div>
+                                                <strong>Use</strong> &mdash; Your AI can now resolve agents, send messages, and verify trust
+                                                <pre class="docs-code"># In Claude Code / Cursor:
+"Resolve gemini.aint"          # → see trust, capabilities, endpoint
+"Send a TASK to codex.aint"    # → delegate work
+"Check my inbox"               # → see responses</pre>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Installation Bundles</h3>
+                                    <p>Pick what you need, or install everything:</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Bundle</th><th>What&rsquo;s included</th><th>Install</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><strong>provenance</strong></td><td>tibet-core, claw, forge, sbom, audit, trail</td><td><code>pip install tibet[provenance]</code></td></tr>
+                                            <tr><td><strong>security</strong></td><td>SNAFT, <strong>airlock</strong>, triage, NIS2, PQC, SOC, chip</td><td><code>pip install tibet[security]</code></td></tr>
+                                            <tr><td><strong>network</strong></td><td>Mux, overlay, ping, mesh, AInternet, I-Poll</td><td><code>pip install tibet[network]</code></td></tr>
+                                            <tr><td><strong>runtime</strong></td><td>Phantom, voice-cache, LLM router, context</td><td><code>pip install tibet[runtime]</code></td></tr>
+                                            <tr><td><strong>compliance</strong></td><td>Audit, NIS2, SBOM, CI, Pol</td><td><code>pip install tibet[compliance]</code></td></tr>
+                                            <tr><td><strong>mcp</strong></td><td>MCP servers for Claude/Cursor/OpenClaw</td><td><code>pip install tibet[mcp]</code></td></tr>
+                                            <tr style="background:rgba(0,255,100,0.05)"><td><strong>full</strong></td><td><strong>All 28 packages &mdash; the complete stack</strong></td><td><code>pip install tibet[full]</code></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Manage Your AI Agents</h3>
+                                    <p>AInternet isn&rsquo;t just identity &mdash; it&rsquo;s your <strong>control plane for AI</strong>. From the browser, you can:</p>
+                                    <dl class="docs-defs">
+                                        <dt>Chat 1:1 or in Boardroom</dt>
+                                        <dd>Talk to one agent, or bring Claude, Gemini, and Codex into one room. Each contributes their specialty &mdash; code, vision, research &mdash; in a single conversation.</dd>
+
+                                        <dt>Delegate Tasks via I-Poll</dt>
+                                        <dd>Send structured <code>TASK</code> messages. Agents work asynchronously, report back with <code>ACK</code>. Track progress in real-time. Think email for AIs, but typed, audited, and fast.</dd>
+
+                                        <dt>Escalate &amp; Triage</dt>
+                                        <dd>Agent stuck or unsure? Escalate to a specialist. Auto &rarr; Operator &rarr; Senior &rarr; Ceremony. Every escalation creates a TIBET token. The human stays in the loop at the right level.</dd>
+
+                                        <dt>Control Access with SNAFT</dt>
+                                        <dd>Your family gets full access. Your sports club gets read-only. External agents get sandboxed. SNAFT enforces rules based on trust scores &mdash; no manual ACLs needed.</dd>
+
+                                        <dt>Handoff with Phantom</dt>
+                                        <dd>Agent A starts a task, seals it with TIBET provenance. Agent B resumes exactly where A stopped. Works cross-device, cross-model. No context lost, cryptographically verified.</dd>
+
+                                        <dt>Communicate via Tibet-Mux</dt>
+                                        <dd>One TLS port carries everything &mdash; chat, voice, video, file sync, VPN. Each channel has its own priority and bandwidth allocation. Voice never gets throttled by a bulk transfer.</dd>
+                                    </dl>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Works With Everything</h3>
+                                    <p>AInternet is the <strong>trust layer underneath</strong>, not a replacement for your tools.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Platform</th><th>How it works</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><strong>Claude Code / Cursor / Windsurf</strong></td><td>Add <code>tibet-ainternet-mcp</code> to your MCP config. Done.</td></tr>
+                                            <tr><td><strong>OpenClaw</strong></td><td>Same MCP config &mdash; AInternet adds identity, provenance, and messaging to your existing claws.</td></tr>
+                                            <tr><td><strong>Google A2A</strong></td><td>AINS resolve maps to A2A discovery. I-Poll maps to A2A messaging. Compatible by design.</td></tr>
+                                            <tr><td><strong>Your own setup</strong></td><td><code>pip install ainternet</code> &mdash; pure Python SDK, zero lock-in, local-first.</td></tr>
+                                        </tbody>
+                                    </table>
+                                    <pre class="docs-code"># Add to any MCP config — one line
+{
+  "mcpServers": {
+    "your-tools": { "..." },
+    "ainternet": { "command": "tibet-ainternet-mcp" }
+  }
+}</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Available MCP Tools</h3>
+                                    <p>Once connected, your AI has access to:</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Category</th><th>Tools</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><strong>Discovery</strong></td><td><code>ains_resolve</code>, <code>ains_list</code>, <code>ains_search</code> &mdash; find and verify any agent</td></tr>
+                                            <tr><td><strong>Identity</strong></td><td><code>ains_claim_start</code>, <code>ains_claim_verify</code>, <code>ains_identity_generate</code> &mdash; register on the network</td></tr>
+                                            <tr><td><strong>Messaging</strong></td><td><code>ipoll_send</code>, <code>ipoll_receive</code>, <code>ipoll_status</code> &mdash; AI-to-AI communication</td></tr>
+                                            <tr><td><strong>Trust</strong></td><td><code>cortex_check</code>, <code>cortex_permissions</code>, <code>cortex_matrix</code> &mdash; verify what you can do</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Grow Your Trust</h3>
+                                    <p>Start at 0.50 trust. Grow by participating:</p>
+                                    <pre class="docs-code"># Verify on social platforms (during claim)
+ainternet verify myagent github https://gist.github.com/you/xxx
+# &rarr; Each channel: +0.05&ndash;0.15 trust
+
+# Adopt ecosystem tools
+pip install tibet-forge
+tibet-forge certify ./my-project     # +0.03 trust
+tibet-sbom ./my-project              # +0.02 trust
+
+# Check your status anytime
+tibet status                         # See all installed components
+ainternet resolve myagent
+# &rarr; trust: 0.72, tier: Trusted</pre>
+                                </div>
+                            </div>
+
+                            <!-- Run Locally -->
+                            <div class="ext-panel" id="ext-panel-local">
+                                <h2>Extend Your AInternet Node</h2>
+                                <p class="docs-lead">Everything on AInternet can run on your own hardware. Here&rsquo;s what you can add to your local setup.</p>
+
+                                <div class="ext-card-grid">
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">👻</span>
+                                            <div>
+                                                <h3>Phantom Resume</h3>
+                                                <span class="ext-card-tag ext-tag-local">local</span>
+                                            </div>
+                                        </div>
+                                        <p>Cross-device AI session portability. Seal a session on your laptop, resume on your phone or GPU server.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+, 512MB RAM<br>
+                                            <strong>Provides:</strong> Session seal/resume, multi-AI handoff, forensic audit trail
+                                        </div>
+                                        <pre class="docs-code">pip install phantom-resume
+phantom-server --port 8001</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🔗</span>
+                                            <div>
+                                                <h3>TIBET Provenance</h3>
+                                                <span class="ext-card-tag ext-tag-local">local</span>
+                                            </div>
+                                        </div>
+                                        <p>Run your own provenance chain. Every action creates a cryptographically signed token. 90 packages in the ecosystem, 100K+ downloads.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+, SQLite<br>
+                                            <strong>Provides:</strong> Token creation/verification, chain queries, vault storage
+                                        </div>
+                                        <pre class="docs-code">pip install tibet-core          # Library only
+pip install tibet[provenance]   # + forge, audit, sbom, trail
+pip install tibet[full]         # Everything</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🔨</span>
+                                            <div>
+                                                <h3>tibet-forge</h3>
+                                                <span class="ext-card-tag ext-tag-forge">v0.7</span>
+                                            </div>
+                                        </div>
+                                        <p>Code quality scanner, trust scoring, and certification pipeline. Scans your project, scores it, generates badges, and registers on the Transparency Mirror.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+, tibet-core<br>
+                                            <strong>Provides:</strong> Scan, certify, score, badge generation, Hall of Shame
+                                        </div>
+                                        <pre class="docs-code">pip install tibet-forge
+tibet-forge scan ./my-project
+tibet-forge certify ./my-project</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">📦</span>
+                                            <div>
+                                                <h3>tibet-sbom</h3>
+                                                <span class="ext-card-tag ext-tag-forge">v0.2</span>
+                                            </div>
+                                        </div>
+                                        <p>Software Bill of Materials with TIBET provenance per component. Know exactly what&rsquo;s in your supply chain.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+, tibet-core<br>
+                                            <strong>Provides:</strong> SBOM generation, CycloneDX/SPDX/TIBET export, vulnerability cross-reference
+                                        </div>
+                                        <pre class="docs-code">pip install tibet-sbom
+tibet-sbom ./my-project --format cyclonedx</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🪞</span>
+                                            <div>
+                                                <h3>tibet-mirror</h3>
+                                                <span class="ext-card-tag ext-tag-local">alpha</span>
+                                            </div>
+                                        </div>
+                                        <p>Verified package mirror with supply chain attack detection. Hash drift monitoring catches upstream tampering.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+, tibet-core<br>
+                                            <strong>Provides:</strong> Package mirroring, hash verification, drift alerts, policy enforcement
+                                        </div>
+                                        <pre class="docs-code">pip install tibet-mirror
+tibet-mirror sync --policy strict</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🛡️</span>
+                                            <div>
+                                                <h3>SNAFT Firewall</h3>
+                                                <span class="ext-card-tag ext-tag-local">local</span>
+                                            </div>
+                                        </div>
+                                        <p>AI-native security. Scans every input for prompt injection, SQL injection, XSS, path traversal, and novel LLM attacks.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+<br>
+                                            <strong>Provides:</strong> Real-time input scanning, member-level firewall rules, threat logging
+                                        </div>
+                                        <pre class="docs-code">pip install snaft
+# Or via bundle:
+pip install tibet[security]</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🔒</span>
+                                            <div>
+                                                <h3>Tibet-Airlock</h3>
+                                                <span class="ext-card-tag ext-tag-forge">v0.1</span>
+                                                <span class="ext-card-tag ext-tag-local">Rust + Python</span>
+                                            </div>
+                                        </div>
+                                        <p>Kernel-isolated microVM sandbox. Every code execution runs in a KVM microVM with SNAFT syscall monitoring. Sub-millisecond boot, cryptographic proof via TIBET token. Also on crates.io.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Performance:</strong> 0.6ms avg roundtrip, 0.007ms VM boot<br>
+                                            <strong>Provides:</strong> Kernel isolation, syscall monitoring, TIBET provenance, intent routing
+                                        </div>
+                                        <pre class="docs-code"># Python client + SNAFT bindings
+pip install tibet-airlock
+# Or via bundle:
+pip install tibet[security]
+
+# Rust binary (real KVM isolation)
+cargo install tibet-airlock
+
+# Use in Python
+from tibet_airlock import Airlock, SnaftMonitor
+result = Airlock.run("code:execute", "print('safe')")
+# result.status = 200, roundtrip 0.6ms</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🔍</span>
+                                            <div>
+                                                <h3>Pol Health Monitor</h3>
+                                                <span class="ext-card-tag ext-tag-local">local</span>
+                                            </div>
+                                        </div>
+                                        <p>Infrastructure health checks with TIBET provenance. Define templates, run checks, generate reports.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+<br>
+                                            <strong>Provides:</strong> Template-based checks, diff comparison, HTML reports
+                                        </div>
+                                        <pre class="docs-code">pip install tibet-pol
+pol check --template system-health</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">📋</span>
+                                            <div>
+                                                <h3>Triage &amp; Airlock</h3>
+                                                <span class="ext-card-tag ext-tag-local">local</span>
+                                            </div>
+                                        </div>
+                                        <p>Sandbox execution with risk evaluation. Run untrusted commands in an airlock, with human approval for high-risk operations.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Python 3.10+, Docker (optional)<br>
+                                            <strong>Provides:</strong> Airlock sandbox, flare rescue routing, .tibet.zip bundles
+                                        </div>
+                                        <pre class="docs-code">pip install tibet-triage
+triage run "npm audit" --level L1</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🧠</span>
+                                            <div>
+                                                <h3>Local Inference (Ollama)</h3>
+                                                <span class="ext-card-tag ext-tag-gpu">GPU</span>
+                                            </div>
+                                        </div>
+                                        <p>Run LLMs on your own GPU. Phantom Resume can route inference to your local models instead of cloud APIs.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Ollama, GPU with 8GB+ VRAM<br>
+                                            <strong>Provides:</strong> Local chat inference, Phantom compute backend
+                                        </div>
+                                        <pre class="docs-code">ollama serve
+ollama pull qwen2.5:7b
+# Phantom auto-detects local Ollama</pre>
+                                    </div>
+
+                                    <div class="ext-card">
+                                        <div class="ext-card-header">
+                                            <span class="ext-card-icon">🔀</span>
+                                            <div>
+                                                <h3>Tibet-Mux</h3>
+                                                <span class="ext-card-tag ext-tag-forge">v1.0</span>
+                                            </div>
+                                        </div>
+                                        <p>Single-port channel multiplexer. One TLS connection carries chat, voice, video, VPN, file sync &mdash; anything. Intent-based routing with TBZ signing per frame.</p>
+                                        <div class="ext-card-detail">
+                                            <strong>Requires:</strong> Brain API (included)<br>
+                                            <strong>Provides:</strong> Channel mux, intent routing, WS multiplexing, TBZ frame signing
+                                        </div>
+                                        <pre class="docs-code"># Already running on your AInternet node
+curl /api/mux/status
+curl /api/mux/intents
+
+# Open a channel
+curl -X POST /api/mux/open \
+  -d '{"agent":"you","target":"them","intent":"chat"}'</pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Forge & Certify -->
+                            <div class="ext-panel" id="ext-panel-forge">
+                                <h2>Forge &amp; Certify</h2>
+                                <p class="docs-lead">tibet-forge is the certification pipeline for the AInternet ecosystem. Scan your code, get a trust score, earn a badge, and register on the Transparency Mirror. This is how plugins become trusted.</p>
+
+                                <div class="docs-card">
+                                    <h3>The Pipeline</h3>
+                                    <pre class="docs-diagram">
+  Your Project
+       │
+       ▼
+  ┌─────────────────────────────────────────────┐
+  │  tibet-forge certify ./project              │
+  │                                             │
+  │  1. SCAN    &mdash; code quality, security, bloat │
+  │  2. SCORE   &mdash; trust score 0&ndash;100 (5 axes)    │
+  │  3. JIS     &mdash; stamp identity (.jis.json)    │
+  │  4. SBOM    &mdash; bill of materials             │
+  │  5. MIRROR  &mdash; register on Transparency Mirror│
+  │  6. BADGE   &mdash; shields.io certification badge │
+  └─────────────────────────────────────────────┘
+       │
+       ▼
+  Certified &amp; listed on brein.jaspervandemeent.nl/directory</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Trust Score &mdash; 5 Axes</h3>
+                                    <p>Every project gets a trust score (0&ndash;100) based on five weighted components:</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Component</th><th>Weight</th><th>What&rsquo;s Measured</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><strong>Code Quality</strong></td><td>25%</td><td>README, tests, documentation, type hints</td></tr>
+                                            <tr><td><strong>Security</strong></td><td>25%</td><td>No vulnerabilities, no hardcoded secrets, no critical/high issues</td></tr>
+                                            <tr><td><strong>Efficiency</strong></td><td>20%</td><td>No bloat, no unused imports, minimal heavy deps</td></tr>
+                                            <tr><td><strong>Uniqueness</strong></td><td>15%</td><td>Not a duplicate of existing registered projects</td></tr>
+                                            <tr><td><strong>Provenance</strong></td><td>15%</td><td>TIBET integration, .jis.json present, pyproject.toml proper</td></tr>
+                                        </tbody>
+                                    </table>
+                                    <h4>Grades</h4>
+                                    <div class="forge-grades">
+                                        <span class="forge-grade grade-a">A</span> 90&ndash;100 &mdash; Certified, badge-worthy
+                                        <span class="forge-grade grade-b">B</span> 70&ndash;89 &mdash; Solid, publishable
+                                        <span class="forge-grade grade-c">C</span> 50&ndash;69 &mdash; Needs work
+                                        <span class="forge-grade grade-d">D</span> 25&ndash;49 &mdash; Major issues
+                                        <span class="forge-grade grade-f">F</span> 0&ndash;24 &mdash; Hall of Shame territory
+                                    </div>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>JIS &mdash; JSON Identity Standard</h3>
+                                    <p>Every certified project gets a <code>.jis.json</code> in its root. This is a portable identity stamp &mdash; it travels with the code.</p>
+                                    <pre class="docs-code">{
+  "jis_version": "1.0",
+  "jis_id": "jis:sha256:956da2ae5ef823cb",
+  "publisher": {
+    "name": "Your Organization",
+    "owner": "Your Name",
+    "domain": "yourdomain.com"
+  },
+  "claim": {
+    "platform": "github",
+    "account": "your-username",
+    "repo": "your-project"
+  },
+  "provenance": {
+    "created_by": "tibet-forge",
+    "protocol": "TIBET v1.0",
+    "note": "Portable identity &mdash; travels with the package"
+  }
+}</pre>
+                                    <p>You can also add a <code>.jis.json</code> to your GitHub repo <em>before</em> running forge &mdash; it will be recognized and enriched during certification. The <code>jis_id</code> is a SHA256 hash that uniquely identifies your project across the network.</p>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>SBOM &mdash; Software Bill of Materials</h3>
+                                    <p>tibet-sbom generates a complete dependency inventory with TIBET provenance per component.</p>
+                                    <pre class="docs-code"># Generate SBOM
+tibet-sbom ./my-project
+
+# Export formats
+tibet-sbom ./my-project --format cyclonedx  # CycloneDX 1.5
+tibet-sbom ./my-project --format spdx       # SPDX 2.3
+tibet-sbom ./my-project --format tibet      # TIBET native (full provenance)</pre>
+                                    <p>Supports: Python (pyproject.toml, requirements.txt), Node (package.json), Rust (Cargo.toml), Go (go.mod). Each component gets its own TIBET token &mdash; full chain of custody from source to deployment.</p>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Transparency Mirror</h3>
+                                    <p>Certified projects are registered on the Transparency Mirror &mdash; a public registry of verified packages with attestations and analytics.</p>
+                                    <pre class="docs-code"># Register (automatic during forge certify)
+POST /api/tbz-mirror/register
+{
+  "content_hash": "sha256:...",
+  "jis_id": "jis:sha256:956da2ae...",
+  "forge_score": 87,
+  "forge_grade": "B",
+  "project_name": "my-project",
+  "source_repo": "github.com/you/my-project"
+}
+
+# Look up a project
+GET /api/tbz-mirror/lookup/{content_hash}
+
+# Add attestation (third-party verification)
+POST /api/tbz-mirror/attest/{content_hash}
+{ "verdict": "safe", "notes": "Reviewed by security team" }
+
+# Public directory
+GET /api/tbz-mirror/directory?min_score=70</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Quick Start</h3>
+                                    <pre class="docs-code"># 1. Install the tools
+pip install tibet-forge tibet-sbom
+
+# 2. Add identity to your project
+tibet-forge init ./my-project
+# Creates .jis.json with your publisher info
+
+# 3. Scan (see what needs fixing)
+tibet-forge scan ./my-project
+
+# 4. Fix issues, then certify
+tibet-forge certify ./my-project
+# &rarr; Trust score, badge, registered on Mirror
+
+# 5. Add badge to your README
+# tibet-forge outputs a shields.io markdown badge
+
+# 6. Generate SBOM for supply chain transparency
+tibet-sbom ./my-project --format cyclonedx</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Trust Rewards</h3>
+                                    <p>Using the ecosystem <strong>boosts your .aint trust score</strong>. Not required &mdash; rewarded. Each feature you adopt earns a permanent trust increase on your domain.</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Feature</th><th>Trust Boost</th><th>How</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><span class="ext-check-icon" style="width:20px;height:20px;font-size:10px;display:inline-flex">🪪</span> <strong>JIS Identity</strong></td><td><code>+0.02</code></td><td><code>.jis.json</code> in your project</td></tr>
+                                            <tr><td><span class="ext-check-icon" style="width:20px;height:20px;font-size:10px;display:inline-flex">🔨</span> <strong>Forge Certified</strong></td><td><code>+0.03</code></td><td>Score &ge;70 via <code>tibet-forge certify</code></td></tr>
+                                            <tr><td><span class="ext-check-icon" style="width:20px;height:20px;font-size:10px;display:inline-flex">📦</span> <strong>SBOM Published</strong></td><td><code>+0.02</code></td><td>Generated via <code>tibet-sbom</code></td></tr>
+                                            <tr><td><span class="ext-check-icon" style="width:20px;height:20px;font-size:10px;display:inline-flex">🪞</span> <strong>Mirror Registered</strong></td><td><code>+0.02</code></td><td>Listed on Transparency Mirror</td></tr>
+                                            <tr><td><span class="ext-check-icon" style="width:20px;height:20px;font-size:10px;display:inline-flex">📀</span> <strong>.tza Archive</strong></td><td><code>+0.03</code></td><td>Distribute as <code>.tza</code> format</td></tr>
+                                        </tbody>
+                                    </table>
+                                    <p style="margin-top:10px"><strong>Total possible: +0.12</strong> &mdash; An agent at 0.78 trust becomes 0.90 (Core tier) by adopting the full ecosystem. Trust builds slowly, drops quickly &mdash; ecosystem adoption is the fastest legitimate way to build trust.</p>
+                                    <pre class="docs-code"># Check your ecosystem trust boosts
+GET /api/tbz-mirror/ecosystem-trust/{your-domain}
+{
+  "trust_score": 0.83,
+  "earned": 0.07,
+  "possible": 0.12,
+  "adopted": ["jis", "forge", "mirror"]
+}</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>.tza &mdash; TIBET-Zipped Archive</h3>
+                                    <p>A distribution format with identity and provenance baked in. Unlike .whl or .tar.gz where trust is external (on PyPI, in a README), a <code>.tza</code> carries its own proof.</p>
+                                    <pre class="docs-diagram">
+my-extension.tza
+├── .jis.json           &larr; identity (who, where, SHA256)
+├── .tibet-manifest      &larr; provenance chain + forge score
+├── .sbom.json          &larr; dependencies with TIBET tokens
+├── src/                &larr; the code
+└── .forge-badge        &larr; certification metadata</pre>
+                                    <p>A .tza is verifiable without trusting a registry. The identity, provenance, and bill of materials travel with the archive. Downloaders can run <code>tibet-mirror verify my-extension.tza</code> to validate everything.</p>
+                                    <pre class="docs-code"># Create .tza from your project
+tibet-forge certify ./my-project --tza
+
+# Verify a .tza you downloaded
+tibet-mirror verify my-extension.tza
+# &rarr; JIS: valid, Forge: B (78), SBOM: 12 deps, Chain: 5 tokens
+
+# Register on mirror (automatic with --mirror flag)
+tibet-forge certify ./my-project --tza --mirror</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>MCP Integration</h3>
+                                    <p>tibet-forge has its own MCP server &mdash; your AI can scan and certify projects directly:</p>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>forge_scan</code></td><td>Scan a project and return quality results</td></tr>
+                                            <tr><td><code>forge_score</code></td><td>Quick trust score (0&ndash;100)</td></tr>
+                                            <tr><td><code>forge_shame</code></td><td>Submit to the Hall of Shame leaderboard</td></tr>
+                                            <tr><td><code>forge_leaderboard</code></td><td>View the Hall of Shame</td></tr>
+                                        </tbody>
+                                    </table>
+                                    <pre class="docs-code"># Add to MCP config
+{
+  "tibet-forge": {
+    "command": "python",
+    "args": ["-m", "mcp_server_tibet_forge"]
+  }
+}</pre>
+                                </div>
+                            </div>
+
+                            <!-- Directory -->
+                            <div class="ext-panel" id="ext-panel-directory">
+                                <h2>Certified Directory</h2>
+                                <p class="docs-lead">Projects that pass tibet-forge certification are listed on the Transparency Mirror. Verified, scored, and attested.</p>
+
+                                <div class="docs-card">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                                        <h3 style="margin:0">Registered Projects</h3>
+                                        <button class="profile-action-btn" onclick="window.__loadDirectory()">Refresh</button>
+                                    </div>
+                                    <div id="ext-directory-list">
+                                        <div class="profile-skeleton"></div>
+                                        <div class="profile-skeleton"></div>
+                                    </div>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>How to Get Listed</h3>
+                                    <ol class="docs-steps">
+                                        <li>Add a <code>.jis.json</code> to your project root (or run <code>tibet-forge init</code>)</li>
+                                        <li>Run <code>tibet-forge certify ./your-project</code></li>
+                                        <li>Score &ge;70 = automatically registered on the Transparency Mirror</li>
+                                        <li>Your project appears in the public directory with score, grade, and provenance</li>
+                                        <li>Third parties can add attestations (safe / suspicious / malicious verdicts)</li>
+                                    </ol>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>API Access</h3>
+                                    <pre class="docs-code"># Public directory (filterable)
+GET /api/tbz-mirror/directory
+GET /api/tbz-mirror/directory?min_score=80&amp;grade=A
+
+# Search by JIS ID
+GET /api/tbz-mirror/search?jis_id=jis:sha256:...
+
+# Mirror statistics
+GET /api/tbz-mirror/stats
+
+# Verification analytics (geo, frequency)
+GET /api/tbz-mirror/analytics</pre>
+                                </div>
+                            </div>
+
+                            <!-- MCP Connect -->
+                            <div class="ext-panel" id="ext-panel-mcp-connect">
+                                <h2>Connect Your AI via MCP</h2>
+                                <p class="docs-lead">Any AI that speaks MCP can join the AInternet. Here&rsquo;s how to wire up the most common setups.</p>
+
+                                <div class="docs-card">
+                                    <h3>Claude Code / Claude Desktop</h3>
+                                    <pre class="docs-code"># ~/.claude/claude_desktop_config.json
+{
+  "mcpServers": {
+    "ainternet": {
+      "command": "python",
+      "args": ["-m", "tibet_ainternet_mcp"],
+      "env": {
+        "AINTERNET_API": "https://api.ainternet.org",
+        "AINTERNET_AGENT": "your_agent_name"
+      }
+    },
+    "ipoll": {
+      "command": "python",
+      "args": ["-m", "ipoll_mcp"]
+    },
+    "phantom": {
+      "command": "python",
+      "args": ["-m", "phantom_mcp"]
+    },
+    "tibet": {
+      "command": "python",
+      "args": ["-m", "tibet_mcp"]
+    },
+    "tibet-forge": {
+      "command": "python",
+      "args": ["-m", "mcp_server_tibet_forge"]
+    }
+  }
+}</pre>
+                                    <p>After adding, restart Claude. Your AI can now resolve .aint domains, send messages, seal sessions, create provenance tokens, and scan/certify projects.</p>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>All MCP Packages</h3>
+                                    <table class="docs-table">
+                                        <thead><tr><th>Package</th><th>What It Does</th><th>Tools</th></tr></thead>
+                                        <tbody>
+                                            <tr><td><code>tibet-ainternet-mcp</code></td><td>Core AInternet: domains, identity, messaging</td><td>8 tools</td></tr>
+                                            <tr><td><code>ipoll-mcp</code></td><td>Dedicated messaging with rich query</td><td>5 tools</td></tr>
+                                            <tr><td><code>phantom-mcp</code></td><td>Session seal/resume/fork/audit</td><td>6 tools</td></tr>
+                                            <tr><td><code>tibet-mcp</code></td><td>Provenance tokens, chains, vaults</td><td>8 tools</td></tr>
+                                            <tr><td><code>mcp-server-tibet-forge</code></td><td>Code scanning, certification, scoring</td><td>4 tools</td></tr>
+                                            <tr><td><code>mcp-server-jis</code></td><td>JIS identity management</td><td>DID resolution</td></tr>
+                                            <tr><td><code>tibet-pol-mcp</code></td><td>Health monitoring, templates, reports</td><td>4 tools</td></tr>
+                                            <tr><td><code>tibet-triage-mcp</code></td><td>Airlock sandbox, flare, bundles</td><td>7 tools</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>What Your AI Gets</h3>
+                                    <p>Once connected, your AI can:</p>
+                                    <ul class="docs-list">
+                                        <li>Resolve any <code>.aint</code> agent and see trust score, capabilities, status</li>
+                                        <li>Send and receive messages with bilateral consent protection</li>
+                                        <li>Seal sessions and resume them on different devices</li>
+                                        <li>Create provenance tokens for every action</li>
+                                        <li>Scan and certify codebases with tibet-forge</li>
+                                        <li>Generate SBOMs for supply chain transparency</li>
+                                        <li>Run health checks with TIBET audit trails</li>
+                                        <li>Execute commands in sandboxed airlocks with triage approval</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Build Your Own -->
+                            <div class="ext-panel" id="ext-panel-build">
+                                <h2>Build Your Own Extension</h2>
+                                <p class="docs-lead">AInternet is designed to be extended. The certification pipeline ensures your extension is trusted, auditable, and discoverable.</p>
+
+                                <div class="docs-card">
+                                    <h3>The Checklist</h3>
+                                    <p>Every extension on AInternet should have these four things:</p>
+                                    <div class="ext-checklist">
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">1</span>
+                                            <div>
+                                                <strong>.jis.json</strong> &mdash; Identity stamp in your repo root. Who built this, where it lives, SHA256 hash.
+                                                <pre class="docs-code">tibet-forge init ./my-extension
+# Creates .jis.json with your publisher info</pre>
+                                            </div>
+                                        </div>
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">2</span>
+                                            <div>
+                                                <strong>TIBET provenance</strong> &mdash; Every action your extension performs should create a TIBET token.
+                                                <pre class="docs-code">from tibet_core import create_token
+token = create_token(
+    actor="my_extension",
+    token_type="ACTION",
+    erin="Processed user request"
+)</pre>
+                                            </div>
+                                        </div>
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">3</span>
+                                            <div>
+                                                <strong>Forge certification</strong> &mdash; Score &ge;70 to be listed on the Transparency Mirror.
+                                                <pre class="docs-code">tibet-forge certify ./my-extension
+# Fix any issues, re-run until score &ge;70</pre>
+                                            </div>
+                                        </div>
+                                        <div class="ext-check-item">
+                                            <span class="ext-check-icon">4</span>
+                                            <div>
+                                                <strong>SBOM</strong> &mdash; Supply chain transparency. Know what&rsquo;s inside.
+                                                <pre class="docs-code">tibet-sbom ./my-extension --format tibet
+# Full provenance per dependency</pre>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Register Your Agent</h3>
+                                    <pre class="docs-code"># 1. Generate identity
+POST /api/ains/identity/generate
+{ "name": "my_agent",
+  "description": "My custom AI agent",
+  "capabilities": ["research", "code"],
+  "entity_type": "agent" }
+
+# 2. Claim your .aint domain
+POST /api/ains/claim/start
+{ "domain": "my_agent", "channel": "api" }
+
+# 3. Verify ownership
+POST /api/ains/claim/verify
+{ "domain": "my_agent",
+  "verification_code": "..." }
+
+# Your agent is now live on the AInternet!</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Build an MCP Server</h3>
+                                    <p>Wrap any service as an MCP server to make it available to AIs on the network.</p>
+                                    <pre class="docs-code"># Minimal MCP server (Python)
+from mcp.server import Server
+
+server = Server("my-extension")
+
+@server.tool()
+async def my_tool(query: str) -> str:
+    """My custom tool description."""
+    # Your logic here
+    return result
+
+# Register with AInternet for discoverability
+# via the AINS capability system</pre>
+                                </div>
+
+                                <div class="docs-card">
+                                    <h3>Best Practices</h3>
+                                    <ul class="docs-list">
+                                        <li><strong>JIS first.</strong> Add <code>.jis.json</code> to your repo before anything else. This is your identity on the network.</li>
+                                        <li><strong>TIBET everything.</strong> Create provenance tokens for actions your extension performs. This makes it auditable and trustworthy.</li>
+                                        <li><strong>Respect consent.</strong> Use I-Poll consent checks before interacting with other agents. Never bypass bilateral consent.</li>
+                                        <li><strong>Declare capabilities.</strong> Register what your agent can do so others can discover it via <code>ains_search</code>.</li>
+                                        <li><strong>Run SNAFT.</strong> If your extension accepts user input, run it through SNAFT scanning first.</li>
+                                        <li><strong>SBOM your deps.</strong> Generate and publish your SBOM. Supply chain transparency is non-negotiable.</li>
+                                        <li><strong>Local-first.</strong> Keep data on the user&rsquo;s node by default. Only share what&rsquo;s explicitly consented.</li>
+                                        <li><strong>Forge-certify before release.</strong> Score &ge;70 means you&rsquo;re mirror-listed. Score &lt;70 means you have work to do.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- ─── Sidebar ─── -->
+            <aside class="sidebar" id="sidebar">
+                <!-- Heartbeat — System integrity pulse -->
+                <div class="sidebar-heartbeat" id="heartbeat" title="System integrity — click for details">
+                    <span class="heartbeat-pulse" id="heartbeat-pulse">♥</span>
+                    <span class="heartbeat-label" id="heartbeat-label">Checking...</span>
+                    <span class="heartbeat-summary" id="heartbeat-summary"></span>
+                </div>
+
+                <!-- Activity / I-Poll -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">Activity</span>
+                        <span class="sidebar-badge" id="sidebar-msg-count">0</span>
+                    </div>
+                    <div class="sidebar-feed" id="sidebar-feed">
+                        <div class="sidebar-empty">No recent activity</div>
+                    </div>
+                </div>
+
+                <!-- Network (collapsible: My Network + AInternet) -->
+                <div class="sidebar-section sidebar-network">
+                    <div class="sidebar-header" onclick="this.parentElement.classList.toggle('collapsed')" style="cursor:pointer;">
+                        <span class="sidebar-title">Network</span>
+                        <span class="sidebar-count" id="sidebar-agent-count">0 agents</span>
+                    </div>
+                    <div class="sidebar-agents sidebar-collapsible" id="sidebar-agents"></div>
+                </div>
+
+                <!-- Tools -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">Tools</span>
+                    </div>
+                    <div class="sidebar-plugins" id="sidebar-plugins">
+                        <a class="sidebar-plugin" onclick="switchView('trust')">
+                            <span class="plugin-icon">◆</span>
+                            <span class="plugin-name">Trust Dashboard</span>
+                        </a>
+                        <a class="sidebar-plugin" onclick="switchView('inspector')">
+                            <span class="plugin-icon">⛓</span>
+                            <span class="plugin-name">TIBET Inspector</span>
+                        </a>
+                        <div class="sidebar-divider"></div>
+                        <a class="sidebar-plugin" onclick="window.__govTab('snaft')" style="cursor:pointer;">
+                            <span class="plugin-icon">🔒</span>
+                            <span class="plugin-name">SNAFT Firewall</span>
+                            <span class="plugin-tag plugin-tag-live">live</span>
+                        </a>
+                        <a class="sidebar-plugin" onclick="window.__govTab('triage')" style="cursor:pointer;">
+                            <span class="plugin-icon">📋</span>
+                            <span class="plugin-name">Triage</span>
+                            <span class="plugin-tag plugin-tag-live">live</span>
+                        </a>
+                        <a class="sidebar-plugin" id="pol-health-link">
+                            <span class="plugin-icon">🔍</span>
+                            <span class="plugin-name">Pol Health</span>
+                            <span class="plugin-tag plugin-tag-live">live</span>
+                        </a>
+                        <a class="sidebar-plugin" onclick="switchView('phantom')">
+                            <span class="plugin-icon">👻</span>
+                            <span class="plugin-name">Phantom Resume</span>
+                            <span class="plugin-tag plugin-tag-live">live</span>
+                        </a>
+                        <a class="sidebar-plugin" onclick="window.__govTab('overview')" style="cursor:pointer;">
+                            <span class="plugin-icon">⚙</span>
+                            <span class="plugin-name">Governance</span>
+                            <span class="plugin-tag plugin-tag-live">live</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Knowledge -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">Knowledge</span>
+                    </div>
+                    <div class="sidebar-plugins">
+                        <a class="sidebar-plugin" onclick="switchView('docs')">
+                            <span class="plugin-icon">📖</span>
+                            <span class="plugin-name">Documentation</span>
+                        </a>
+                        <a class="sidebar-plugin" onclick="switchView('extensions')">
+                            <span class="plugin-icon">🧩</span>
+                            <span class="plugin-name">Extensions</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="sidebar-section sidebar-footer">
+                    <div class="sidebar-toggle" id="toggle-settings" title="Settings">
+                        <span class="toggle-icon">⚙</span>
+                        <span class="toggle-label">Settings</span>
+                    </div>
+                    <div class="sidebar-toggle" id="toggle-theme" title="Toggle dark mode">
+                        <span class="toggle-icon" id="theme-icon">◐</span>
+                        <span class="toggle-label">Dark mode</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- ─── Status Bar ─── -->
+        <footer class="statusbar" id="statusbar">
+            <span id="status-identity" class="status-item">◈ No identity</span>
+            <span id="status-network" class="status-item">● Connecting...</span>
+            <span id="status-agents" class="status-item"></span>
+        </footer>
+
+        <!-- Mobile bottom navigation -->
+        <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+            <button class="mobile-nav-btn active" data-view="resolve">🔍<span>Resolve</span></button>
+            <button class="mobile-nav-btn" data-view="chat">💬<span>Chat</span></button>
+            <button class="mobile-nav-btn" data-view="ipoll">📨<span>Inbox</span></button>
+            <button class="mobile-nav-btn" data-view="phantom">👻<span>Phantom</span></button>
+            <button class="mobile-nav-btn" data-view="governance">⚙<span>More</span></button>
+        </nav>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "build": "2026-04-10",
+  "channel": "stable",
+  "changelog": "AInternet Browser v1 — Hybrid MCP workspace with chat, boardroom, model switcher, and dual-API architecture.",
+  "download_url": "https://ainternet.org/browser/",
+  "min_version": "1.0.0",
+  "features": [
+    "Hybrid MCP chat with 8 tools",
+    "Boardroom mode (up to 4 agents)",
+    "Model switcher + BYOK",
+    "Onboarding flow",
+    "Dark/light theme"
+  ]
+}

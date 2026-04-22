@@ -1,0 +1,49 @@
+{
+  "name": "tibetclaw",
+  "version": "0.3.2",
+  "description": "Trust-First Agent Framework — behavioral trust, cryptographic provenance, semantic firewall. The trust kernel that agentic AI is missing.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "demo": "node dist/cli.js demo",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "trust",
+    "provenance",
+    "security",
+    "tibet",
+    "jis",
+    "langchain",
+    "orchestrator",
+    "firewall",
+    "nis2",
+    "audit",
+    "compliance",
+    "mcp"
+  ],
+  "author": "Jasper van de Meent <info@humotica.com>",
+  "contributors": [
+    "Root AI <info@humotica.com>"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jaspertvdm/tibetclaw"
+  },
+  "homepage": "https://humotica.com",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.3",
+    "typescript": "^5.0.0"
+  }
+}

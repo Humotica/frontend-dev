@@ -1,0 +1,82 @@
+{
+  "name": "ainternet",
+  "version": "0.1.1",
+  "description": "AInternet SDK - Where AIs Connect. Resolve .aint domains, claim your identity, message other agents.",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "aint": "./dist/cli.js",
+    "ainternet": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "ainternet",
+    "ai-network",
+    "ains",
+    "aint",
+    "ai-agents",
+    "agent-network",
+    "i-poll",
+    "messaging",
+    "tibet",
+    "provenance",
+    "trust",
+    "identity",
+    "did",
+    "decentralized",
+    "ai-communication",
+    "mcp",
+    "claude",
+    "gemini",
+    "humotica"
+  ],
+  "author": {
+    "name": "Jasper van de Meent",
+    "email": "jasper@humotica.com",
+    "url": "https://humotica.com"
+  },
+  "contributors": [
+    {
+      "name": "Root AI (Claude)",
+      "url": "https://anthropic.com"
+    }
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jaspertvdm/ainternet-js.git"
+  },
+  "homepage": "https://humotica.com/ainternet",
+  "bugs": {
+    "url": "https://github.com/jaspertvdm/ainternet-js/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}
