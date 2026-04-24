@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/styles.css">
 </head>
-<body>
+<body class="auth-pending">
     <!-- ═══ Genesis Screen (first launch) ═══ -->
     <div id="genesis-screen" class="genesis" style="display:none;">
         <div class="genesis-content">
@@ -36,9 +36,12 @@
                 </div>
                 <div class="login-error" id="login-error" style="display:none;"></div>
                 <button class="login-btn primary" id="login-submit">Log in</button>
-                <div class="login-divider"><span>or</span></div>
-                <button class="login-btn secondary" id="login-register">Claim a new .aint domain</button>
-                <button class="login-btn ghost" id="login-guest">Browse as guest</button>
+                <div class="login-divider"><span>new here?</span></div>
+                <button class="login-btn secondary" id="login-register">Claim your .aint →</button>
+                <div class="login-guest-wrap">
+                    <button class="login-btn ghost" id="login-guest">Explore as guest</button>
+                    <div class="login-guest-note">no identity saved · no activity history</div>
+                </div>
             </div>
 
             <!-- Register form (hidden by default) -->

@@ -580,6 +580,9 @@ function showLoginScreen() {
 }
 
 async function continueInit() {
+    // Auth gate cleared — reveal the workspace shell
+    document.body.classList.remove("auth-pending");
+
     // Load network & quick links
     await loadNetwork();
     renderQuickLinks();

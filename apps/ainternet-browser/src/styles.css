@@ -2223,6 +2223,30 @@ body {
 }
 .login-btn.ghost:hover { color: var(--text-secondary); }
 
+/* Subtle guest area — sits below the register CTA, separated visually so
+   new users see "Claim your .aint" as the intended path. */
+.login-guest-wrap {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-light);
+    text-align: center;
+}
+.login-guest-wrap .login-btn.ghost {
+    font-size: 11px;
+    margin-bottom: 2px;
+}
+.login-guest-note {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    opacity: 0.7;
+    letter-spacing: 0.3px;
+}
+
+/* Auth-pending guard: hide the workspace shell until login/genesis
+   completes. Prevents the "sandbox leak" where a new visitor sees the
+   resolve view before they've been prompted to claim or log in. */
+body.auth-pending #browser { display: none !important; }
+
 .login-divider {
     display: flex;
     align-items: center;
